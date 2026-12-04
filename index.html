@@ -78,6 +78,15 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
 .sh .x{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:inherit;opacity:.6}
 .shop{display:inline-block;font-size:13px;font-weight:600;color:#8a5a12;background:#fff8ec;border-radius:8px;padding:0 8px;margin-top:3px}
 .item.done .shop{background:#f0f0ec;color:#a7b0ab}
+.last{font-size:13px;color:#1f7a52;background:var(--g2);border-radius:12px;padding:7px 12px;margin:-4px 0 10px;line-height:1.7}
+.last:empty{display:none}
+.last.none{background:#f0f0ec;color:var(--mut)}
+.hlist{list-style:none;margin:0;padding:0}
+.hl{background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:8px;box-shadow:0 1px 2px #0000000a}
+.hl .t{display:flex;justify-content:space-between;gap:8px;font-weight:700}
+.hl .d{font-size:13px;color:var(--mut);font-weight:600;white-space:nowrap}
+.hl .s{font-size:13px;color:#55625b;margin-top:2px}
+.hday{font-size:13px;font-weight:700;color:var(--mut);margin:14px 4px 6px}
 .tog{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:600}
 .sw{width:48px;height:28px;border-radius:20px;background:#d6dad7;position:relative;transition:.2s}
 .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0003}
@@ -99,6 +108,7 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
 <header>
   <div class="top">
     <h1>طلبات البيت 🛒<span class="dot" id="dot"></span></h1>
+    <button class="icon-btn" id="histBtn" aria-label="السجل">📜</button>
     <button class="icon-btn" id="refreshBtn" aria-label="تحديث">↻</button>
     <button class="icon-btn" id="setBtn" aria-label="الإعدادات">⚙️</button>
   </div>
@@ -114,6 +124,7 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
   <div class="grab"></div>
   <h2 id="itemTitle">طلب جديد</h2>
   <input class="f" id="fName" placeholder="عايزة إيه؟ (مثلاً: طماطم)" autocomplete="off">
+  <div class="last" id="fLast"></div>
   <div class="row"><input class="f" id="fQty" placeholder="الكمية (مثلاً: 2 كيلو)" autocomplete="off"></div>
   <label class="l">منين؟</label>
   <div class="places" id="fPlaces"></div>
@@ -127,6 +138,15 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
     <button class="btn sec" id="fMore">ضيف وكمّل</button>
     <button class="btn" id="fSave">ضيف</button>
   </div>
+</div></div>
+
+<!-- History -->
+<div class="ov" id="histOv"><div class="sheet">
+  <div class="grab"></div>
+  <h2>📜 سجل المشتريات</h2>
+  <input class="f" id="hQ" placeholder="دوّر على صنف أو محل..." autocomplete="off">
+  <div class="hint" id="hSum"></div>
+  <ul class="hlist" id="hList"></ul>
 </div></div>
 
 <!-- Settings / welcome -->
@@ -162,6 +182,7 @@ let me=LS.get('me','');
 let server=LS.get('items',[]);
 let queue=LS.get('queue',[]);
 let shops=LS.get('shops',[]); // [{name,place,usedAt}]
+let hist=LS.get('hist',[]); let histAt=0;
 let filter='all', editingId=null, fPlace=LS.get('lastPlace','super'), fUrgent=false;
 
 /* ---------- data ---------- */
@@ -184,6 +205,9 @@ function applyShop(list,op){
 }
 function shopsView(){let l=shops.slice();queue.forEach(op=>l=applyShop(l,op));return l.sort((a,b)=>(+b.usedAt||0)-(+a.usedAt||0));}
 function doOp(op){
+  if(op.action==='clearDone'){ // keep cleared items in local history right away
+    const ids=new Set(hist.map(h=>h.id)); view().filter(x=>x.done&&!ids.has(x.id)).forEach(x=>hist.push({...x})); LS.set('hist',hist); histAt=0;
+  }
   if(!API){server=applyOp(server,op);shops=applyShop(shops,op);LS.set('items',server);LS.set('shops',shops);render();return;}
   queue.push(op);LS.set('queue',queue);render();flush();
 }
@@ -192,6 +216,39 @@ async function call(payload){
   const j=await r.json(); if(!j.ok) throw new Error(j.error||'error'); return j;
 }
 function norm(items){return (items||[]).map(x=>({...x,urgent:String(x.urgent)==='true',done:String(x.done)==='true',addedAt:+x.addedAt||0,doneAt:+x.doneAt||0}));}
+/* ---------- history ---------- */
+const norm2=s=>String(s||'').trim().toLowerCase().replace(/[ً-ٟـ]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/\s+/g,' ');
+async function loadHist(force){
+  if(!API||(!force&&Date.now()-histAt<60000)) return;
+  try{const j=await call({action:'history'});histAt=Date.now();if(Array.isArray(j.history)){hist=j.history.map(h=>({...h,doneAt:+h.doneAt||0,addedAt:+h.addedAt||0}));LS.set('hist',hist);}
+    if($('histOv').classList.contains('show')) renderHist(); if($('itemOv').classList.contains('show')) showLast();}catch(e){}
+}
+function purchases(){
+  const m=new Map(); hist.forEach(h=>m.set(h.id,h));
+  view().filter(x=>x.done).forEach(x=>m.set(x.id,x));
+  return [...m.values()].filter(x=>x.doneAt).sort((a,b)=>b.doneAt-a.doneAt);
+}
+const fmtDate=t=>{const d=new Date(t);return d.toLocaleDateString('ar-EG',{weekday:'long'})+' '+d.getDate()+'/'+(d.getMonth()+1);};
+function showLast(){
+  const q=norm2($('fName').value); const el=$('fLast');
+  if(q.length<2||editingId){el.textContent='';return;}
+  const all=purchases();
+  let m=all.filter(x=>norm2(x.name)===q);
+  if(!m.length&&q.length>=3) m=all.filter(x=>{const n=norm2(x.name);return n.includes(q)||q.includes(n);});
+  if(!m.length){el.className='last none';el.textContent='🕘 مفيش مرة قبل كده اتجاب فيها الصنف ده';return;}
+  const x=m[0]; el.className='last';
+  el.innerHTML='🕘 آخر مرة اتجاب: <b>'+esc(fmtDate(x.doneAt))+'</b> ('+ago(x.doneAt)+')'+(x.qty?' • '+esc(x.qty):'')+(x.shop?' • '+esc(x.shop):'')+(x.doneBy?' • جابه '+esc(x.doneBy):'')+(m.length>1?'<br>اتجاب '+m.length+' مرات في السجل':'')+(norm2(x.name)!==q?'<br><small>('+esc(x.name)+')</small>':'');
+}
+function renderHist(){
+  const q=norm2($('hQ').value);
+  let l=purchases(); if(q) l=l.filter(x=>norm2(x.name).includes(q)||norm2(x.shop).includes(q));
+  $('hSum').textContent=l.length?(q?('اتجاب '+l.length+' مرة'):('آخر '+l.length+' حاجة اتجابت')):(q?'مفيش نتايج':'السجل فاضي لسه. الحاجات اللي تتشطب وتتشال بتتسجل هنا.');
+  let html='',day='';
+  l.slice(0,300).forEach(x=>{const d=fmtDate(x.doneAt); if(d!==day){day=d;html+=`<li class="hday">${esc(d)}</li>`;}
+    html+=`<li class="hl"><div class="t"><span>${esc(x.name)}${x.qty?` <span class="qty">${esc(x.qty)}</span>`:''}</span><span class="d">${ago(x.doneAt)}</span></div>
+    <div class="s">${placeOf(x.place).e}${x.shop?' '+esc(x.shop):' '+placeOf(x.place).n}${x.doneBy?' • جابه '+esc(x.doneBy):''}</div></li>`;});
+  $('hList').innerHTML=html;
+}
 function setShops(j){ if(Array.isArray(j.shops)){shops=j.shops;LS.set('shops',shops);} }
 let flushing=false;
 async function flush(){
@@ -216,7 +273,8 @@ function setStatus(s){$('dot').className='dot '+(API?s:'');}
 function ago(t){ if(!t) return ''; const m=Math.round((Date.now()-t)/60000);
   if(m<1) return 'دلوقتي'; if(m<60) return m===1?'من دقيقة':m===2?'من دقيقتين':'من '+m+' دقيقة';
   const h=Math.round(m/60); if(h<24) return h===1?'من ساعة':h===2?'من ساعتين':'من '+h+' ساعات';
-  const d=Math.round(h/24); return d===1?'امبارح':d===2?'من يومين':'من '+d+' أيام'; }
+  const d=Math.round(h/24); if(d<11) return d===1?'امبارح':d===2?'من يومين':'من '+d+' أيام';
+  if(d<30) return 'من '+d+' يوم'; const mo=Math.round(d/30); return mo===1?'من شهر':mo===2?'من شهرين':'من '+mo+' شهور'; }
 function render(){
   const items=view();
   const total=items.length, left=items.filter(x=>!x.done).length;
@@ -273,6 +331,9 @@ function drawShops(){
   $('fShops').innerHTML=l.slice(0,15).map(s=>`<span class="sh ${key(s.name)===q?'on':''}" data-n="${esc(s.name)}">📍 ${esc(s.name)}<button class="x" data-x="${esc(s.name)}" aria-label="شيل">✕</button></span>`).join('');
 }
 $('fShop').addEventListener('input',drawShops);
+$('fName').addEventListener('input',showLast);
+$('histBtn').onclick=()=>{ $('hQ').value=''; renderHist(); $('histOv').classList.add('show'); loadHist(true); };
+$('hQ').addEventListener('input',renderHist);
 $('fShops').onclick=e=>{
   const x=e.target.closest('.x');
   if(x){ if(confirm('تشيل "'+x.dataset.x+'" من المحلات المحفوظة؟')){doOp({action:'removeShop',name:x.dataset.x});drawShops();} return; }
@@ -291,7 +352,7 @@ function openItem(id){
   fUrgent=x?!!x.urgent:false; $('fUrgSw').classList.toggle('on',fUrgent);
   $('fDel').style.display=x?'':'none'; $('fMore').style.display=x?'none':''; $('fSave').textContent=x?'حفظ':'ضيف';
   $('fShop').value=x?x.shop||'':'';
-  drawPlaces(); drawShops(); $('itemOv').classList.add('show'); setTimeout(()=>{ if(!x) $('fName').focus(); },250);
+  drawPlaces(); drawShops(); showLast(); loadHist(); $('itemOv').classList.add('show'); setTimeout(()=>{ if(!x) $('fName').focus(); },250);
 }
 function saveItem(keep){
   const name=$('fName').value.trim(); if(!name){$('fName').focus();toast('اكتب اسم الحاجة الأول');return;}
@@ -299,7 +360,7 @@ function saveItem(keep){
   LS.set('lastPlace',fPlace);
   if(editingId) doOp({action:'update',id:editingId,fields});
   else doOp({action:'add',item:{id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...fields,done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}});
-  if(keep&&!editingId){ $('fName').value='';$('fQty').value='';$('fNote').value='';fUrgent=false;$('fUrgSw').classList.remove('on');drawShops();$('fName').focus();toast('اتضافت ✓ ضيف اللي بعدها'); }
+  if(keep&&!editingId){ $('fName').value='';$('fQty').value='';$('fNote').value='';fUrgent=false;$('fUrgSw').classList.remove('on');drawShops();showLast();$('fName').focus();toast('اتضافت ✓ ضيف اللي بعدها'); }
   else { $('itemOv').classList.remove('show'); toast(editingId?'اتعدلت ✓':'اتضافت ✓'); }
 }
 $('fSave').onclick=()=>saveItem(false);

@@ -1,9 +1,12 @@
-// طلبات البيت - Google Apps Script backend (v2)
+// طلبات البيت - Google Apps Script backend (v3)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
 const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop'];
 const SHOPS = 'Shops';
 const SCOLS = ['name','place','usedAt'];
+const HIST = 'History';
+const HCOLS = ['id','name','qty','place','shop','note','addedBy','addedAt','doneBy','doneAt'];
+const HIST_MAX = 1500;
 
 function getSheet_(name, cols) {
   const ss = SpreadsheetApp.getActive();
@@ -81,7 +84,18 @@ function doPost(e) {
     } else if (op.action === 'remove') {
       rows = rows.filter(r => String(r[0]) !== String(op.id));
     } else if (op.action === 'clearDone') {
+      const done = rows.filter(r => String(r[6]) === 'true');
+      if (done.length) {
+        const hs = getSheet_(HIST, HCOLS);
+        const h = done.map(r => HCOLS.map(c => String(r[COLS.indexOf(c)])));
+        hs.getRange(hs.getLastRow() + 1, 1, h.length, HCOLS.length).setNumberFormat('@').setValues(h);
+      }
       rows = rows.filter(r => String(r[6]) !== 'true');
+    } else if (op.action === 'history') {
+      const hs = getSheet_(HIST, HCOLS);
+      let h = rows_(hs, HCOLS.length);
+      if (h.length > HIST_MAX) h = h.slice(-HIST_MAX);
+      return out_({ ok: true, items: toObjs_(rows, COLS), shops: toObjs_(shops, SCOLS), history: toObjs_(h, HCOLS) });
     } else if (op.action === 'removeShop') {
       changed = false;
       shops = shops.filter(r => key_(r[0]) !== key_(op.name));
