@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2f9e6e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="طلبات البيت">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icon-192.png">
+<title>طلبات البيت</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--g:#2f9e6e;--g2:#e6f5ee;--bg:#f6f5ef;--card:#fff;--tx:#23302a;--mut:#7d8a83;--line:#ecebe4;--red:#e0574f;--amber:#f2a93b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,system-ui,sans-serif}
+body{padding-bottom:110px}
+button{font-family:inherit;cursor:pointer;border:0;background:none;color:inherit}
+input,textarea{font-family:inherit;font-size:16px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(14px + env(safe-area-inset-top)) 18px 6px}
+.top{display:flex;align-items:center;gap:10px}
+.top h1{margin:0;font-size:24px;font-weight:800;flex:1}
+.dot{width:9px;height:9px;border-radius:50%;background:#c9cfcb;display:inline-block;margin-inline-start:6px;vertical-align:middle}
+.dot.ok{background:var(--g)}.dot.sync{background:var(--amber)}.dot.off{background:var(--red)}
+.icon-btn{width:42px;height:42px;border-radius:14px;background:var(--card);box-shadow:0 1px 3px #0000000d;font-size:20px;display:grid;place-items:center}
+.hello{color:var(--mut);font-size:14px;margin:2px 0 10px}
+.prog{background:var(--card);border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;box-shadow:0 1px 3px #0000000d}
+.bar{flex:1;height:8px;background:var(--g2);border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--g);border-radius:9px;transition:width .4s}
+.prog b{font-size:14px;white-space:nowrap}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:12px 0 6px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 13px;border-radius:30px;background:var(--card);font-size:14px;font-weight:600;box-shadow:0 1px 2px #0000000d;display:flex;gap:6px;align-items:center}
+.chip.on{background:var(--g);color:#fff}
+.chip small{background:#0000000f;border-radius:20px;padding:0 7px;font-size:12px}
+.chip.on small{background:#ffffff33}
+main{padding:4px 16px}
+.group{background:var(--card);border-radius:20px;margin:12px 0;box-shadow:0 1px 3px #0000000d;overflow:hidden}
+.gh{display:flex;align-items:center;gap:8px;padding:12px 16px 6px;font-weight:700}
+.gh .e{font-size:20px}.gh span.c{color:var(--mut);font-weight:600;font-size:13px;margin-inline-start:auto}
+ul{list-style:none;margin:0;padding:0 6px 6px}
+.item{display:flex;align-items:flex-start;gap:10px;padding:10px;border-radius:14px;transition:background .2s}
+.item:active{background:#f3f3ee}
+.chk{flex:none;width:28px;height:28px;border-radius:50%;border:2.5px solid #cfd6d2;margin-top:2px;display:grid;place-items:center;transition:.2s}
+.item.done .chk{background:var(--g);border-color:var(--g)}
+.item.done .chk::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.body{flex:1;min-width:0}
+.nm{font-size:17px;font-weight:700;line-height:1.4;word-wrap:break-word}
+.qty{display:inline-block;background:var(--g2);color:#1f7a52;font-size:13px;font-weight:700;border-radius:8px;padding:0 8px;margin-inline-start:4px}
+.urg{display:inline-block;background:#fde8e6;color:var(--red);font-size:12px;font-weight:700;border-radius:8px;padding:0 7px;margin-inline-start:4px}
+.note{font-size:14px;color:#55625b;margin-top:2px;white-space:pre-wrap;word-wrap:break-word}
+.meta{font-size:12px;color:var(--mut);margin-top:3px}
+.item.done .nm,.item.done .note{text-decoration:line-through;color:#a7b0ab}
+.item.done .qty{background:#f0f0ec;color:#a7b0ab}
+.item.done .urg{display:none}
+.edit{flex:none;width:34px;height:34px;border-radius:10px;color:var(--mut);font-size:16px}
+.empty{text-align:center;color:var(--mut);padding:60px 20px}
+.empty div{font-size:56px}
+.clear{display:block;margin:14px auto;padding:10px 18px;border-radius:30px;background:#fff;color:var(--red);font-weight:700;font-size:14px;box-shadow:0 1px 3px #0000000d}
+.fab{position:fixed;bottom:calc(22px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:var(--g);color:#fff;font-size:18px;font-weight:700;padding:14px 28px;border-radius:40px;box-shadow:0 8px 20px #2f9e6e55;display:flex;gap:8px;align-items:center;z-index:6}
+.fab b{font-size:24px;line-height:1}
+.ov{position:fixed;inset:0;background:#1b231f66;z-index:20;display:none;align-items:flex-end;justify-content:center}
+.ov.show{display:flex;animation:fade .2s}
+.sheet{background:var(--bg);width:100%;max-width:560px;border-radius:26px 26px 0 0;padding:10px 18px calc(18px + env(safe-area-inset-bottom));max-height:92vh;overflow:auto;animation:up .25s ease}
+.grab{width:44px;height:5px;background:#d6d6cf;border-radius:5px;margin:2px auto 10px}
+.sheet h2{margin:0 0 12px;font-size:20px}
+.f{background:var(--card);border:1.5px solid var(--line);border-radius:14px;width:100%;padding:12px 14px;outline:none;margin-bottom:10px}
+.f:focus{border-color:var(--g)}
+textarea.f{min-height:70px;resize:vertical}
+.row{display:flex;gap:10px}.row .f{flex:1}
+label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px 2px 6px}
+.places{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pl{padding:8px 12px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:600}
+.pl.on{border-color:var(--g);background:var(--g2);color:#1f7a52}
+.tog{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:600}
+.sw{width:48px;height:28px;border-radius:20px;background:#d6dad7;position:relative;transition:.2s}
+.sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0003}
+.sw.on{background:var(--red)}.sw.on::after{right:23px}
+.btns{display:flex;gap:10px}
+.btn{flex:1;padding:14px;border-radius:16px;font-weight:700;font-size:16px;background:var(--g);color:#fff}
+.btn.sec{background:var(--g2);color:#1f7a52}
+.btn.del{background:#fde8e6;color:var(--red);flex:none;padding:14px 18px}
+.hint{font-size:13px;color:var(--mut);margin:6px 2px 12px;line-height:1.7}
+.toast{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:#23302a;color:#fff;padding:10px 18px;border-radius:30px;font-size:14px;opacity:0;transition:.25s;z-index:30;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%)}
+.welcome{text-align:center;padding:10px 0}
+.welcome .big{font-size:60px}
+@keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+</style>
+</head>
+<body>
+<header>
+  <div class="top">
+    <h1>طلبات البيت 🛒<span class="dot" id="dot"></span></h1>
+    <button class="icon-btn" id="refreshBtn" aria-label="تحديث">↻</button>
+    <button class="icon-btn" id="setBtn" aria-label="الإعدادات">⚙️</button>
+  </div>
+  <div class="hello" id="hello"></div>
+  <div class="prog"><div class="bar"><i id="barI"></i></div><b id="progT"></b></div>
+  <div class="chips" id="chips"></div>
+</header>
+<main id="list"></main>
+<button class="fab" id="addBtn"><b>+</b> طلب جديد</button>
+
+<!-- Add / edit -->
+<div class="ov" id="itemOv"><div class="sheet">
+  <div class="grab"></div>
+  <h2 id="itemTitle">طلب جديد</h2>
+  <input class="f" id="fName" placeholder="عايزة إيه؟ (مثلاً: طماطم)" autocomplete="off">
+  <div class="row"><input class="f" id="fQty" placeholder="الكمية (مثلاً: 2 كيلو)" autocomplete="off"></div>
+  <label class="l">منين؟</label>
+  <div class="places" id="fPlaces"></div>
+  <textarea class="f" id="fNote" placeholder="تفاصيل (النوع، الماركة، الحجم...)"></textarea>
+  <div class="tog" id="fUrg">ضروري / مستعجل <span class="sw" id="fUrgSw"></span></div>
+  <div class="btns">
+    <button class="btn del" id="fDel" style="display:none">حذف</button>
+    <button class="btn sec" id="fMore">ضيف وكمّل</button>
+    <button class="btn" id="fSave">ضيف</button>
+  </div>
+</div></div>
+
+<!-- Settings / welcome -->
+<div class="ov" id="setOv"><div class="sheet">
+  <div class="grab"></div>
+  <div class="welcome" id="welcome"><div class="big">🛒</div><h2>أهلاً بيك في طلبات البيت</h2></div>
+  <label class="l">اسمك (عشان يبان مين اللي ضاف ومين اللي جاب)</label>
+  <input class="f" id="sName" placeholder="اسمك" autocomplete="off">
+  <div id="advanced">
+    <label class="l">لينك المزامنة (Google Apps Script)</label>
+    <input class="f" id="sApi" placeholder="https://script.google.com/macros/s/.../exec" dir="ltr" autocomplete="off">
+    <div class="hint" id="sStatus"></div>
+    <button class="btn sec" id="sShare" style="width:100%;margin-bottom:10px">📤 ابعت اللينك للطرف التاني</button>
+  </div>
+  <button class="btn" id="sSave" style="width:100%">حفظ</button>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
+const PLACES=[
+ {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
+ {id:'bakery',n:'مخبز',e:'🥖'},{id:'meat',n:'لحوم وفراخ',e:'🍗'},{id:'pharmacy',n:'صيدلية',e:'💊'},{id:'other',n:'حاجات تانية',e:'📦'}];
+const placeOf=id=>PLACES.find(p=>p.id===id)||PLACES[PLACES.length-1];
+const LS={get(k,d){try{const v=localStorage.getItem('tb_'+k);return v==null?d:JSON.parse(v)}catch(e){return d}},set(k,v){try{localStorage.setItem('tb_'+k,JSON.stringify(v))}catch(e){}}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+(function(){const p=new URLSearchParams(location.search);const a=p.get('api');if(a){LS.set('api',a);history.replaceState(null,'',location.pathname);}})();
+let API=LS.get('api',DEFAULT_API)||DEFAULT_API;
+let me=LS.get('me','');
+let server=LS.get('items',[]);
+let queue=LS.get('queue',[]);
+let filter='all', editingId=null, fPlace=LS.get('lastPlace','super'), fUrgent=false;
+
+/* ---------- data ---------- */
+function applyOp(items,op){
+  switch(op.action){
+    case 'add': if(!items.some(x=>x.id===op.item.id)) items=items.concat([{...op.item}]); break;
+    case 'update': items=items.map(x=>x.id===op.id?{...x,...op.fields}:x); break;
+    case 'remove': items=items.filter(x=>x.id!==op.id); break;
+    case 'clearDone': items=items.filter(x=>!x.done); break;
+  } return items;
+}
+function view(){let it=server.slice();queue.forEach(op=>it=applyOp(it,op));return it;}
+function doOp(op){
+  if(!API){server=applyOp(server,op);LS.set('items',server);render();return;}
+  queue.push(op);LS.set('queue',queue);render();flush();
+}
+async function call(payload){
+  const r=await fetch(API,{method:'POST',body:JSON.stringify(payload)});
+  const j=await r.json(); if(!j.ok) throw new Error(j.error||'error'); return j;
+}
+function norm(items){return (items||[]).map(x=>({...x,urgent:String(x.urgent)==='true',done:String(x.done)==='true',addedAt:+x.addedAt||0,doneAt:+x.doneAt||0}));}
+let flushing=false;
+async function flush(){
+  if(flushing||!API) return; flushing=true; setStatus('sync');
+  try{ while(queue.length){const j=await call(queue[0]);server=norm(j.items);queue.shift();LS.set('queue',queue);LS.set('items',server);} setStatus('ok'); }
+  catch(e){ setStatus('off'); }
+  flushing=false; render();
+}
+let refreshing=false;
+async function refresh(manual){
+  if(!API){render();return;}
+  if(queue.length) return flush();
+  if(refreshing) return; refreshing=true;
+  if(manual) setStatus('sync');
+  try{const j=await call({action:'list'}); if(!queue.length){server=norm(j.items);LS.set('items',server);} setStatus('ok'); render(); if(manual) toast('اتحدّث ✓');}
+  catch(e){setStatus('off'); if(manual) toast('مفيش اتصال، هتتحدث لوحدها');}
+  refreshing=false;
+}
+function setStatus(s){$('dot').className='dot '+(API?s:'');}
+
+/* ---------- render ---------- */
+function ago(t){ if(!t) return ''; const m=Math.round((Date.now()-t)/60000);
+  if(m<1) return 'دلوقتي'; if(m<60) return m===1?'من دقيقة':m===2?'من دقيقتين':'من '+m+' دقيقة';
+  const h=Math.round(m/60); if(h<24) return h===1?'من ساعة':h===2?'من ساعتين':'من '+h+' ساعات';
+  const d=Math.round(h/24); return d===1?'امبارح':d===2?'من يومين':'من '+d+' أيام'; }
+function render(){
+  const items=view();
+  const total=items.length, left=items.filter(x=>!x.done).length;
+  $('hello').textContent=me?('أهلاً '+me+' 👋'):'';
+  $('barI').style.width=(total?((total-left)/total*100):0)+'%';
+  $('progT').textContent=total?(left?('باقي '+left+' من '+total):'كله اتجاب 🎉'):'القايمة فاضية';
+  // chips
+  const cnt=id=>items.filter(x=>!x.done&&(id==='all'||x.place===id)).length;
+  const used=PLACES.filter(p=>items.some(x=>x.place===p.id));
+  if(filter!=='all'&&!used.some(p=>p.id===filter)) filter='all';
+  $('chips').innerHTML=[{id:'all',n:'الكل',e:'📋'}].concat(used).map(p=>`<button class="chip ${filter===p.id?'on':''}" data-f="${p.id}">${p.e} ${p.n} <small>${cnt(p.id)}</small></button>`).join('');
+  // groups
+  const shown=items.filter(x=>filter==='all'||x.place===filter);
+  if(!shown.length){$('list').innerHTML=`<div class="empty"><div>🧺</div><p>مفيش طلبات دلوقتي<br>دوس على "طلب جديد" وضيف اللي محتاجاه</p></div>`;return;}
+  let html='';
+  PLACES.forEach(p=>{
+    const g=shown.filter(x=>(placeOf(x.place).id)===p.id); if(!g.length) return;
+    g.sort((a,b)=>(a.done-b.done)||(a.done?b.doneAt-a.doneAt:((b.urgent-a.urgent)||(a.addedAt-b.addedAt))));
+    const l=g.filter(x=>!x.done).length;
+    html+=`<section class="group"><div class="gh"><span class="e">${p.e}</span>${p.n}<span class="c">${l?('باقي '+l):'خلصت ✓'}</span></div><ul>`+
+    g.map(x=>`<li class="item ${x.done?'done':''}" data-id="${esc(x.id)}">
+      <button class="chk" aria-label="اتجاب"></button>
+      <div class="body"><div class="nm">${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}${x.urgent?'<span class="urg">مستعجل</span>':''}</div>
+      ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
+      <div class="meta">${x.done?('✓ جابها '+esc(x.doneBy||'')+' • '+ago(x.doneAt)):('ضافها '+esc(x.addedBy||'')+' • '+ago(x.addedAt))}</div></div>
+      <button class="edit" aria-label="تعديل">✎</button></li>`).join('')+`</ul></section>`;
+  });
+  if(items.some(x=>x.done)) html+=`<button class="clear" id="clearBtn">🧹 شيل الحاجات اللي اتجابت</button>`;
+  $('list').innerHTML=html;
+}
+
+/* ---------- events ---------- */
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;render();};
+$('list').onclick=e=>{
+  if(e.target.closest('#clearBtn')){ if(confirm('تشيل كل الحاجات اللي اتشطبت من القايمة؟')){doOp({action:'clearDone'});toast('اتشالت ✓');} return; }
+  const li=e.target.closest('.item'); if(!li) return; const id=li.dataset.id;
+  if(e.target.closest('.edit')) return openItem(id);
+  const x=view().find(i=>i.id===id); if(!x) return;
+  const done=!x.done; if(navigator.vibrate) navigator.vibrate(12);
+  doOp({action:'update',id,fields:{done,doneBy:done?me:'',doneAt:done?Date.now():''}});
+};
+$('addBtn').onclick=()=>openItem(null);
+$('refreshBtn').onclick=()=>refresh(true);
+$('setBtn').onclick=()=>openSettings(false);
+document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o&&(o.id!=='setOv'||me))o.classList.remove('show');}));
+
+function drawPlaces(){$('fPlaces').innerHTML=PLACES.map(p=>`<button class="pl ${fPlace===p.id?'on':''}" data-p="${p.id}">${p.e} ${p.n}</button>`).join('');}
+$('fPlaces').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;fPlace=b.dataset.p;drawPlaces();};
+$('fUrg').onclick=()=>{fUrgent=!fUrgent;$('fUrgSw').classList.toggle('on',fUrgent);};
+function openItem(id){
+  editingId=id; const x=id?view().find(i=>i.id===id):null;
+  $('itemTitle').textContent=x?'تعديل الطلب':'طلب جديد';
+  $('fName').value=x?x.name:''; $('fQty').value=x?x.qty||'':''; $('fNote').value=x?x.note||'':'';
+  fPlace=x?placeOf(x.place).id:(filter!=='all'?filter:LS.get('lastPlace','super'));
+  fUrgent=x?!!x.urgent:false; $('fUrgSw').classList.toggle('on',fUrgent);
+  $('fDel').style.display=x?'':'none'; $('fMore').style.display=x?'none':''; $('fSave').textContent=x?'حفظ':'ضيف';
+  drawPlaces(); $('itemOv').classList.add('show'); setTimeout(()=>{ if(!x) $('fName').focus(); },250);
+}
+function saveItem(keep){
+  const name=$('fName').value.trim(); if(!name){$('fName').focus();toast('اكتب اسم الحاجة الأول');return;}
+  const fields={name,qty:$('fQty').value.trim(),note:$('fNote').value.trim(),place:fPlace,urgent:fUrgent};
+  LS.set('lastPlace',fPlace);
+  if(editingId) doOp({action:'update',id:editingId,fields});
+  else doOp({action:'add',item:{id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...fields,done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}});
+  if(keep&&!editingId){ $('fName').value='';$('fQty').value='';$('fNote').value='';fUrgent=false;$('fUrgSw').classList.remove('on');$('fName').focus();toast('اتضافت ✓ ضيف اللي بعدها'); }
+  else { $('itemOv').classList.remove('show'); toast(editingId?'اتعدلت ✓':'اتضافت ✓'); }
+}
+$('fSave').onclick=()=>saveItem(false);
+$('fMore').onclick=()=>saveItem(true);
+$('fName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('fQty').focus();}});
+$('fDel').onclick=()=>{ if(confirm('تحذف الطلب ده؟')){doOp({action:'remove',id:editingId});$('itemOv').classList.remove('show');toast('اتحذف');} };
+
+function openSettings(first){
+  $('welcome').style.display=first?'':'none';
+  $('advanced').style.display=(first&&API)?'none':'';
+  $('sName').value=me; $('sApi').value=API;
+  $('sStatus').textContent=API?'المزامنة شغالة: أي حاجة تتضاف هتظهر عند الطرف التاني.':'من غير لينك المزامنة القايمة هتتحفظ على الموبايل ده بس.';
+  $('setOv').classList.add('show');
+}
+$('sSave').onclick=()=>{
+  const n=$('sName').value.trim(); if(!n){$('sName').focus();toast('اكتب اسمك');return;}
+  me=n; LS.set('me',me);
+  const a=$('sApi').value.trim();
+  if(a!==API){API=a;LS.set('api',API);server=[];queue=[];LS.set('items',[]);LS.set('queue',[]);}
+  $('setOv').classList.remove('show'); setStatus(''); render(); refresh(true);
+};
+$('sShare').onclick=async()=>{
+  const a=$('sApi').value.trim()||API;
+  const link=location.origin+location.pathname+(a?('?api='+encodeURIComponent(a)):'');
+  const text='افتحي اللينك ده وضيفي طلبات البيت 🛒\n'+link;
+  try{ if(navigator.share){await navigator.share({title:'طلبات البيت',text});return;} await navigator.clipboard.writeText(link); toast('اللينك اتنسخ ✓'); }
+  catch(e){ prompt('انسخ اللينك ده:',link); }
+};
+
+let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800);}
+
+/* ---------- start ---------- */
+render(); setStatus(API?'sync':'');
+if(!me) openSettings(true);
+refresh();
+setInterval(()=>{ if(document.visibilityState==='visible') refresh(); },10000);
+setInterval(render,60000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') refresh(); });
+window.addEventListener('online',()=>flush());
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
