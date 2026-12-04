@@ -71,6 +71,13 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
 .places{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .pl{padding:8px 12px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);font-size:14px;font-weight:600}
 .pl.on{border-color:var(--g);background:var(--g2);color:#1f7a52}
+.shops{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}
+.shops:empty{display:none}
+.sh{display:flex;align-items:center;gap:4px;padding:6px 6px 6px 12px;border-radius:20px;background:#fff8ec;border:1.5px solid #f6dfb6;font-size:14px;font-weight:600;color:#8a5a12}
+.sh.on{background:var(--amber);border-color:var(--amber);color:#fff}
+.sh .x{width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:13px;color:inherit;opacity:.6}
+.shop{display:inline-block;font-size:13px;font-weight:600;color:#8a5a12;background:#fff8ec;border-radius:8px;padding:0 8px;margin-top:3px}
+.item.done .shop{background:#f0f0ec;color:#a7b0ab}
 .tog{display:flex;align-items:center;justify-content:space-between;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;font-weight:600}
 .sw{width:48px;height:28px;border-radius:20px;background:#d6dad7;position:relative;transition:.2s}
 .sw::after{content:"";position:absolute;top:3px;right:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px #0003}
@@ -110,6 +117,9 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
   <div class="row"><input class="f" id="fQty" placeholder="الكمية (مثلاً: 2 كيلو)" autocomplete="off"></div>
   <label class="l">منين؟</label>
   <div class="places" id="fPlaces"></div>
+  <label class="l">اسم المحل</label>
+  <input class="f" id="fShop" placeholder="مثلاً: بنده، الدانوب، مخبز الحي..." autocomplete="off" style="margin-bottom:8px">
+  <div class="shops" id="fShops"></div>
   <textarea class="f" id="fNote" placeholder="تفاصيل (النوع، الماركة، الحجم...)"></textarea>
   <div class="tog" id="fUrg">ضروري / مستعجل <span class="sw" id="fUrgSw"></span></div>
   <div class="btns">
@@ -151,6 +161,7 @@ let API=LS.get('api',DEFAULT_API)||DEFAULT_API;
 let me=LS.get('me','');
 let server=LS.get('items',[]);
 let queue=LS.get('queue',[]);
+let shops=LS.get('shops',[]); // [{name,place,usedAt}]
 let filter='all', editingId=null, fPlace=LS.get('lastPlace','super'), fUrgent=false;
 
 /* ---------- data ---------- */
@@ -160,11 +171,20 @@ function applyOp(items,op){
     case 'update': items=items.map(x=>x.id===op.id?{...x,...op.fields}:x); break;
     case 'remove': items=items.filter(x=>x.id!==op.id); break;
     case 'clearDone': items=items.filter(x=>!x.done); break;
-  } return items;
+  } return items; // removeShop: no change to items
 }
 function view(){let it=server.slice();queue.forEach(op=>it=applyOp(it,op));return it;}
+const key=s=>String(s||'').trim().toLowerCase();
+function applyShop(list,op){
+  if(op.action==='removeShop') return list.filter(s=>key(s.name)!==key(op.name));
+  const f=op.action==='add'?op.item:op.action==='update'?op.fields:null;
+  if(!f||!f.shop) return list;
+  const o={name:String(f.shop).trim(),place:f.place||'',usedAt:Date.now()};
+  return list.filter(s=>key(s.name)!==key(o.name)).concat([o]);
+}
+function shopsView(){let l=shops.slice();queue.forEach(op=>l=applyShop(l,op));return l.sort((a,b)=>(+b.usedAt||0)-(+a.usedAt||0));}
 function doOp(op){
-  if(!API){server=applyOp(server,op);LS.set('items',server);render();return;}
+  if(!API){server=applyOp(server,op);shops=applyShop(shops,op);LS.set('items',server);LS.set('shops',shops);render();return;}
   queue.push(op);LS.set('queue',queue);render();flush();
 }
 async function call(payload){
@@ -172,10 +192,11 @@ async function call(payload){
   const j=await r.json(); if(!j.ok) throw new Error(j.error||'error'); return j;
 }
 function norm(items){return (items||[]).map(x=>({...x,urgent:String(x.urgent)==='true',done:String(x.done)==='true',addedAt:+x.addedAt||0,doneAt:+x.doneAt||0}));}
+function setShops(j){ if(Array.isArray(j.shops)){shops=j.shops;LS.set('shops',shops);} }
 let flushing=false;
 async function flush(){
   if(flushing||!API) return; flushing=true; setStatus('sync');
-  try{ while(queue.length){const j=await call(queue[0]);server=norm(j.items);queue.shift();LS.set('queue',queue);LS.set('items',server);} setStatus('ok'); }
+  try{ while(queue.length){const j=await call(queue[0]);server=norm(j.items);setShops(j);queue.shift();LS.set('queue',queue);LS.set('items',server);} setStatus('ok'); }
   catch(e){ setStatus('off'); }
   flushing=false; render();
 }
@@ -185,7 +206,7 @@ async function refresh(manual){
   if(queue.length) return flush();
   if(refreshing) return; refreshing=true;
   if(manual) setStatus('sync');
-  try{const j=await call({action:'list'}); if(!queue.length){server=norm(j.items);LS.set('items',server);} setStatus('ok'); render(); if(manual) toast('اتحدّث ✓');}
+  try{const j=await call({action:'list'}); if(!queue.length){server=norm(j.items);setShops(j);LS.set('items',server);} setStatus('ok'); render(); if(manual) toast('اتحدّث ✓');}
   catch(e){setStatus('off'); if(manual) toast('مفيش اتصال، هتتحدث لوحدها');}
   refreshing=false;
 }
@@ -213,12 +234,13 @@ function render(){
   let html='';
   PLACES.forEach(p=>{
     const g=shown.filter(x=>(placeOf(x.place).id)===p.id); if(!g.length) return;
-    g.sort((a,b)=>(a.done-b.done)||(a.done?b.doneAt-a.doneAt:((b.urgent-a.urgent)||(a.addedAt-b.addedAt))));
+    g.sort((a,b)=>(a.done-b.done)||(a.done?b.doneAt-a.doneAt:((b.urgent-a.urgent)||String(a.shop||'').localeCompare(String(b.shop||''),'ar')||(a.addedAt-b.addedAt))));
     const l=g.filter(x=>!x.done).length;
     html+=`<section class="group"><div class="gh"><span class="e">${p.e}</span>${p.n}<span class="c">${l?('باقي '+l):'خلصت ✓'}</span></div><ul>`+
     g.map(x=>`<li class="item ${x.done?'done':''}" data-id="${esc(x.id)}">
       <button class="chk" aria-label="اتجاب"></button>
       <div class="body"><div class="nm">${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}${x.urgent?'<span class="urg">مستعجل</span>':''}</div>
+      ${x.shop?`<div class="shop">📍 ${esc(x.shop)}</div>`:''}
       ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
       <div class="meta">${x.done?('✓ جابها '+esc(x.doneBy||'')+' • '+ago(x.doneAt)):('ضافها '+esc(x.addedBy||'')+' • '+ago(x.addedAt))}</div></div>
       <button class="edit" aria-label="تعديل">✎</button></li>`).join('')+`</ul></section>`;
@@ -243,7 +265,23 @@ $('setBtn').onclick=()=>openSettings(false);
 document.querySelectorAll('.ov').forEach(o=>o.addEventListener('click',e=>{if(e.target===o&&(o.id!=='setOv'||me))o.classList.remove('show');}));
 
 function drawPlaces(){$('fPlaces').innerHTML=PLACES.map(p=>`<button class="pl ${fPlace===p.id?'on':''}" data-p="${p.id}">${p.e} ${p.n}</button>`).join('');}
-$('fPlaces').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;fPlace=b.dataset.p;drawPlaces();};
+$('fPlaces').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;fPlace=b.dataset.p;drawPlaces();drawShops();};
+function drawShops(){
+  const q=key($('fShop').value);
+  let l=shopsView();
+  l=q?l.filter(s=>key(s.name).includes(q)):l.filter(s=>!s.place||s.place===fPlace);
+  $('fShops').innerHTML=l.slice(0,15).map(s=>`<span class="sh ${key(s.name)===q?'on':''}" data-n="${esc(s.name)}">📍 ${esc(s.name)}<button class="x" data-x="${esc(s.name)}" aria-label="شيل">✕</button></span>`).join('');
+}
+$('fShop').addEventListener('input',drawShops);
+$('fShops').onclick=e=>{
+  const x=e.target.closest('.x');
+  if(x){ if(confirm('تشيل "'+x.dataset.x+'" من المحلات المحفوظة؟')){doOp({action:'removeShop',name:x.dataset.x});drawShops();} return; }
+  const c=e.target.closest('.sh'); if(!c) return;
+  const s=shopsView().find(v=>key(v.name)===key(c.dataset.n));
+  $('fShop').value=c.dataset.n;
+  if(s&&s.place&&s.place!==fPlace){fPlace=s.place;drawPlaces();}
+  drawShops();
+};
 $('fUrg').onclick=()=>{fUrgent=!fUrgent;$('fUrgSw').classList.toggle('on',fUrgent);};
 function openItem(id){
   editingId=id; const x=id?view().find(i=>i.id===id):null;
@@ -252,15 +290,16 @@ function openItem(id){
   fPlace=x?placeOf(x.place).id:(filter!=='all'?filter:LS.get('lastPlace','super'));
   fUrgent=x?!!x.urgent:false; $('fUrgSw').classList.toggle('on',fUrgent);
   $('fDel').style.display=x?'':'none'; $('fMore').style.display=x?'none':''; $('fSave').textContent=x?'حفظ':'ضيف';
-  drawPlaces(); $('itemOv').classList.add('show'); setTimeout(()=>{ if(!x) $('fName').focus(); },250);
+  $('fShop').value=x?x.shop||'':'';
+  drawPlaces(); drawShops(); $('itemOv').classList.add('show'); setTimeout(()=>{ if(!x) $('fName').focus(); },250);
 }
 function saveItem(keep){
   const name=$('fName').value.trim(); if(!name){$('fName').focus();toast('اكتب اسم الحاجة الأول');return;}
-  const fields={name,qty:$('fQty').value.trim(),note:$('fNote').value.trim(),place:fPlace,urgent:fUrgent};
+  const fields={name,qty:$('fQty').value.trim(),shop:$('fShop').value.trim(),note:$('fNote').value.trim(),place:fPlace,urgent:fUrgent};
   LS.set('lastPlace',fPlace);
   if(editingId) doOp({action:'update',id:editingId,fields});
   else doOp({action:'add',item:{id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...fields,done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}});
-  if(keep&&!editingId){ $('fName').value='';$('fQty').value='';$('fNote').value='';fUrgent=false;$('fUrgSw').classList.remove('on');$('fName').focus();toast('اتضافت ✓ ضيف اللي بعدها'); }
+  if(keep&&!editingId){ $('fName').value='';$('fQty').value='';$('fNote').value='';fUrgent=false;$('fUrgSw').classList.remove('on');drawShops();$('fName').focus();toast('اتضافت ✓ ضيف اللي بعدها'); }
   else { $('itemOv').classList.remove('show'); toast(editingId?'اتعدلت ✓':'اتضافت ✓'); }
 }
 $('fSave').onclick=()=>saveItem(false);

@@ -1,46 +1,52 @@
-// طلبات البيت - Google Apps Script backend
+// طلبات البيت - Google Apps Script backend (v2)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
-const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt'];
+const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop'];
+const SHOPS = 'Shops';
+const SCOLS = ['name','place','usedAt'];
 
-function sheet_() {
+function getSheet_(name, cols) {
   const ss = SpreadsheetApp.getActive();
-  let s = ss.getSheetByName(SHEET);
+  let s = ss.getSheetByName(name);
   if (!s) {
-    s = ss.insertSheet(SHEET);
-    s.getRange(1, 1, 1000, COLS.length).setNumberFormat('@');
-    s.getRange(1, 1, 1, COLS.length).setValues([COLS]).setFontWeight('bold');
+    s = ss.insertSheet(name);
+    s.getRange(1, 1, 1000, cols.length).setNumberFormat('@');
     s.setFrozenRows(1);
   }
+  const head = s.getRange(1, 1, 1, cols.length);
+  if (head.getValues()[0].join() !== cols.join()) head.setValues([cols]).setFontWeight('bold');
   return s;
 }
 
-function rows_(s) {
+function rows_(s, n) {
   const last = s.getLastRow();
   if (last < 2) return [];
-  return s.getRange(2, 1, last - 1, COLS.length).getValues().filter(r => r[0] !== '');
+  return s.getRange(2, 1, last - 1, n).getValues().filter(r => r[0] !== '');
 }
 
-function toItems_(rows) {
+function toObjs_(rows, cols) {
   return rows.map(r => {
     const o = {};
-    COLS.forEach((c, i) => o[c] = String(r[i]));
+    cols.forEach((c, i) => o[c] = String(r[i]));
     return o;
   });
 }
 
-function writeAll_(s, rows) {
+function writeAll_(s, rows, n) {
   const last = s.getLastRow();
-  if (last > 1) s.getRange(2, 1, last - 1, COLS.length).clearContent();
-  if (rows.length) s.getRange(2, 1, rows.length, COLS.length).setNumberFormat('@').setValues(rows);
+  if (last > 1) s.getRange(2, 1, last - 1, n).clearContent();
+  if (rows.length) s.getRange(2, 1, rows.length, n).setNumberFormat('@').setValues(rows);
 }
 
 function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
+const key_ = s => String(s || '').trim().toLowerCase();
+
 function doGet() {
-  return out_({ ok: true, items: toItems_(rows_(sheet_())) });
+  const s = getSheet_(SHEET, COLS), sh = getSheet_(SHOPS, SCOLS);
+  return out_({ ok: true, items: toObjs_(rows_(s, COLS.length), COLS), shops: toObjs_(rows_(sh, SCOLS.length), SCOLS) });
 }
 
 function doPost(e) {
@@ -48,29 +54,45 @@ function doPost(e) {
   lock.waitLock(15000);
   try {
     const op = JSON.parse(e.postData.contents);
-    const s = sheet_();
-    let rows = rows_(s);
+    const s = getSheet_(SHEET, COLS), sh = getSheet_(SHOPS, SCOLS);
+    let rows = rows_(s, COLS.length);
+    let shops = rows_(sh, SCOLS.length);
     const idx = id => rows.findIndex(r => String(r[0]) === String(id));
-    let changed = true;
+    let changed = true, shopsChanged = false;
+
+    const touchShop = (name, place) => {
+      name = String(name || '').trim();
+      if (!name) return;
+      shops = shops.filter(r => key_(r[0]) !== key_(name));
+      shops.push([name, String(place || ''), String(Date.now())]);
+      shopsChanged = true;
+    };
 
     if (op.action === 'add') {
       if (idx(op.item.id) < 0) rows.push(COLS.map(c => op.item[c] === undefined ? '' : String(op.item[c])));
+      touchShop(op.item.shop, op.item.place);
     } else if (op.action === 'update') {
       const i = idx(op.id);
       if (i >= 0) Object.keys(op.fields).forEach(k => {
         const c = COLS.indexOf(k);
         if (c > 0) rows[i][c] = String(op.fields[k]);
       });
+      if (op.fields.shop) touchShop(op.fields.shop, op.fields.place);
     } else if (op.action === 'remove') {
       rows = rows.filter(r => String(r[0]) !== String(op.id));
     } else if (op.action === 'clearDone') {
       rows = rows.filter(r => String(r[6]) !== 'true');
+    } else if (op.action === 'removeShop') {
+      changed = false;
+      shops = shops.filter(r => key_(r[0]) !== key_(op.name));
+      shopsChanged = true;
     } else {
       changed = false; // list
     }
 
-    if (changed) writeAll_(s, rows);
-    return out_({ ok: true, items: toItems_(rows) });
+    if (changed) writeAll_(s, rows, COLS.length);
+    if (shopsChanged) writeAll_(sh, shops, SCOLS.length);
+    return out_({ ok: true, items: toObjs_(rows, COLS), shops: toObjs_(shops, SCOLS) });
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   } finally {
