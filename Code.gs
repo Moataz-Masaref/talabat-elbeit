@@ -1,11 +1,11 @@
-// طلبات البيت - Google Apps Script backend (v3)
+// طلبات البيت - Google Apps Script backend (v4)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
-const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop'];
+const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop','photo'];
 const SHOPS = 'Shops';
 const SCOLS = ['name','place','usedAt'];
 const HIST = 'History';
-const HCOLS = ['id','name','qty','place','shop','note','addedBy','addedAt','doneBy','doneAt'];
+const HCOLS = ['id','name','qty','place','shop','note','addedBy','addedAt','doneBy','doneAt','photo'];
 const HIST_MAX = 1500;
 
 function getSheet_(name, cols) {
@@ -45,6 +45,15 @@ function out_(o) {
   return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);
 }
 
+function folder_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('photoFolder');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) {} }
+  const f = DriveApp.createFolder('طلبات البيت - صور');
+  props.setProperty('photoFolder', f.getId());
+  return f;
+}
+
 const key_ = s => String(s || '').trim().toLowerCase();
 
 function doGet() {
@@ -57,6 +66,12 @@ function doPost(e) {
   lock.waitLock(15000);
   try {
     const op = JSON.parse(e.postData.contents);
+    if (op.action === 'upload') {
+      const bytes = Utilities.base64Decode(String(op.data).split(',').pop());
+      const file = folder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', 'img_' + Date.now() + '.jpg'));
+      file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+      return out_({ ok: true, id: file.getId() });
+    }
     const s = getSheet_(SHEET, COLS), sh = getSheet_(SHOPS, SCOLS);
     let rows = rows_(s, COLS.length);
     let shops = rows_(sh, SCOLS.length);
@@ -112,4 +127,9 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// شغّل الدالة دي مرة واحدة من المحرر عشان توافق على صلاحية Drive للصور
+function setupPhotos() {
+  Logger.log(folder_().getUrl());
 }
