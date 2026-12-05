@@ -148,6 +148,8 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
 .micLive:empty{display:none}
 select.f{appearance:none;-webkit-appearance:none}
 input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
+.ico{margin-inline-end:6px;font-size:18px}
+.hl .ico{font-size:16px}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 </style>
@@ -235,7 +237,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 <div class="toast" id="toast"></div>
 
 <script>
-const APP_VERSION = 'v6';
+const APP_VERSION = 'v7';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -317,7 +319,7 @@ function renderHist(){
   $('hSum').textContent=l.length?(q?('اتجاب '+l.length+' مرة'):('آخر '+l.length+' حاجة اتجابت')):(q?'مفيش نتايج':'السجل فاضي لسه. الحاجات اللي تتشطب وتتشال بتتسجل هنا.');
   let html='',day='';
   l.slice(0,300).forEach(x=>{const d=fmtDate(x.doneAt); if(d!==day){day=d;html+=`<li class="hday">${esc(d)}</li>`;}
-    html+=`<li class="hl"><div class="t"><span>${esc(x.name)}${x.qty?` <span class="qty">${esc(x.qty)}</span>`:''}</span><span class="d">${ago(x.doneAt)}</span></div>
+    html+=`<li class="hl"><div class="t"><span><span class="ico">${iconFor(x.name,x.place)}</span>${esc(x.name)}${x.qty?` <span class="qty">${esc(x.qty)}</span>`:''}</span><span class="d">${ago(x.doneAt)}</span></div>
     <div class="s">${placeOf(x.place).e}${x.shop?' '+esc(x.shop):' '+placeOf(x.place).n}${x.doneBy?' • جابه '+esc(x.doneBy):''}</div></li>`;});
   $('hList').innerHTML=html;
 }
@@ -370,7 +372,7 @@ function render(){
     html+=`<section class="group"><div class="gh"><span class="e">${p.e}</span>${p.n}<span class="c">${l?('باقي '+l):'خلصت ✓'}</span>${l?`<button class="gsh" data-share="${p.id}" aria-label="ابعت على واتساب">📤</button>`:''}</div><ul>`+
     g.map(x=>`<li class="item ${x.done?'done':''}" data-id="${esc(x.id)}">
       <button class="chk" aria-label="اتجاب"></button>
-      <div class="body"><div class="nm">${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}${x.urgent?'<span class="urg">مستعجل</span>':''}</div>
+      <div class="body"><div class="nm">${icoHtml(x)}${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}${x.urgent?'<span class="urg">مستعجل</span>':''}</div>
       ${x.shop?`<div class="shop">📍 ${esc(x.shop)}</div>`:''}
       ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
       <div class="meta">${x.done?('✓ جابها '+esc(x.doneBy||'')+' • '+ago(x.doneAt)):('ضافها '+esc(x.addedBy||'')+' • '+ago(x.addedAt))}</div></div>
@@ -472,6 +474,36 @@ $('sShare').onclick=async()=>{
   catch(e){ prompt('انسخ اللينك ده:',link); }
 };
 
+/* ---------- item icons ---------- */
+const ICONS=[
+['🍅','طماطم بندورة'],['🥒','خيار كوسة'],['🍠','|بطاطا حلوة'],['🍟','شيبسي شيبس|بطاطس محمرة'],['🥔','بطاطس بطاطا'],['🧅','بصل'],['🧄','ثوم توم'],['🥕','جزر'],['🍆','باذنجان بتنجان بدنجان'],
+['🫑','|فلفل رومي|فلفل ألوان|فلفل حلو'],['🌶️','فلفل حار|شطة|هالبينو|فلفل'],['🥬','خس سبانخ ملوخية كرنب ملفوف جرجير سلق'],['🌿','بقدونس شبت نعناع ريحان|كزبرة خضرا|كرفس'],['🥦','بروكلي قرنبيط'],['🌽','ذرة'],
+['🍋','ليمون'],['🍊','برتقال يوسفي مندرين كلمنتينا'],['🍌','موز'],['🍎','تفاح'],['🍐','كمثرى'],['🍇','عنب'],['🍉','بطيخ'],['🍈','شمام كنتالوب'],['🍓','فراولة'],['🥭','مانجا مانجو'],['🍑','خوخ مشمش'],['🍒','كريز'],['🍍','أناناس'],['🥝','كيوي'],['🥥','|جوز هند'],['🥑','أفوكادو'],['🍄','مشروم|عيش غراب'],['🫒','زيتون|زيت زيتون'],['🌴','تمر بلح'],
+['🥜','مكسرات لوز كاجو فستق سوداني بندق'],['🫘','فول فاصوليا عدس لوبيا حمص ترمس'],
+['🍼','|لبن أطفال|حليب أطفال|رضاعة'],['🥛','لبن حليب'],['🧀','جبنة جبن لبنة|قشطة'],['🧈','زبدة سمنة'],['🥚','بيض'],['🍦','|آيس كريم|ايسكريم|جيلاتي'],['🥣','زبادي روب شوفان|كورن فليكس|سيريال'],
+['🍞','توست|عيش فينو|خبز توست'],['🥖','صامولي باجيت فينو'],['🫓','عيش خبز رغيف أرغفة|عيش بلدي|عيش شامي'],['🥐','كرواسون كرواسان'],['🍰','كيك تورتة جاتوه'],['🍪','بسكوت كوكيز'],['🧁','|كب كيك|مافن'],['🍩','دونات'],
+['🍗','فراخ دجاج دواجن بانيه أوراك صدور وراك'],['🍖','كفتة كباب ضاني'],['🌭','سجق نقانق|هوت دوج'],['🥓','لانشون بسطرمة مرتديلا'],['🥩','لحمة لحم ستيك|لحم مفروم|كبدة'],['🐟','سمك بلطي فيليه بوري سردين تونة'],['🦐','جمبري روبيان'],['🦀','كابوريا'],['🍔','برجر'],
+['🍚','رز أرز'],['🍝','مكرونة اسباجتي شعرية|اندومي'],['🌾','دقيق طحين سميد|بيكنج باودر|خميرة'],['🧂','ملح بهارات كمون كركم|فلفل أسود|بابريكا'],['🍬','سكر حلويات بونبون'],['🌻','|زيت عباد|زيت ذرة'],['🛢️','زيت'],
+['☕','قهوة بن نسكافيه'],['🍵','شاي ينسون كركديه|نعناع ناشف'],['🍯','عسل مربى طحينة|حلاوة طحينية'],['🥫','صلصة معلبات كاتشب مايونيز|معجون طماطم'],['🍫','شوكولاتة نوتيلا'],['🍿','فشار'],
+['🧃','عصير'],['🥤','بيبسي كوكاكولا كولا سفن|مياه غازية|حاجة ساقعة|مشروب'],['💧','مياه ماء ميه'],['🧊','ثلج تلج'],
+['👶','بامبرز حفاضات حفاض|مناديل مبللة'],['🧻','مناديل كلينكس|ورق تواليت|مناديل مطبخ|فاين'],['🧺','مسحوق برسيل أريال تايد منعم داوني|مسحوق غسيل'],['🧼','صابون فيري ديتول|سائل غسيل|سائل أطباق'],['🧴','شامبو بلسم لوشن كريم|معطر'],
+['🧽','سلك إسفنج سفنج|ليفة'],['🧹','مقشة مكنسة'],['🪣','جردل ممسحة مساحة'],['🗑️','|أكياس زبالة|شنط زبالة|أكياس قمامة'],['🪥','فرشة معجون|فرشة أسنان|معجون أسنان'],['🧪','كلور مطهر|فلاش'],
+['💡','لمبة لمبات'],['🔋','بطاريات بطارية حجارة'],['🕯️','شمع'],['💊','دوا دواء بنادول فيتامين مسكن|برشام'],['🩹','بلاستر شاش'],['🪒','موس|موس حلاقة|ماكينة حلاقة'],['🐱','|أكل قطط'],['🍳','مقلاة طاسة']
+];
+let ICON_IDX=null;
+function iconIndex(){ if(ICON_IDX) return ICON_IDX; const l=[];
+  ICONS.forEach(([e,ws])=>ws.split('|').forEach((grp,i)=>{ if(i===0) grp.split(' ').forEach(w=>w&&l.push([norm2(w),e])); else l.push([norm2(grp),e]); }));
+  ICON_IDX=l.sort((a,b)=>b[0].length-a[0].length); return ICON_IDX; }
+function iconFor(name,place){
+  const n=' '+norm2(name)+' ';
+  for(const [k,e] of iconIndex()){
+    if(n.includes(' '+k+' ')||n.includes(' ال'+k+' ')) return e;
+    if(k.length>=3&&(n.includes(' '+k)||n.includes(' ال'+k))) return e;
+  }
+  return place?placeOf(place).e:'🛍️';
+}
+const icoHtml=x=>x.photo?'':`<span class="ico">${iconFor(x.name,x.place)}</span>`;
+
 /* ---------- frequent items ---------- */
 function freqList(){
   const m=new Map();
@@ -482,7 +514,7 @@ function freqList(){
 function drawFreq(){
   const pend=new Set(view().filter(x=>!x.done).map(x=>norm2(x.name)));// orders + needs
   const l=freqList();
-  $('fFreq').innerHTML=l.map(o=>`<button class="fq ${pend.has(norm2(o.x.name))?'in':''}" data-k="${esc(norm2(o.x.name))}">${esc(o.x.name)}${o.x.qty?' · '+esc(o.x.qty):''}</button>`).join('');
+  $('fFreq').innerHTML=l.map(o=>`<button class="fq ${pend.has(norm2(o.x.name))?'in':''}" data-k="${esc(norm2(o.x.name))}">${iconFor(o.x.name,o.x.place)} ${esc(o.x.name)}${o.x.qty?' · '+esc(o.x.qty):''}</button>`).join('');
   $('freqBox').style.display=(l.length&&!editingId)?'':'none';
 }
 $('fFreq').onclick=e=>{
@@ -606,7 +638,7 @@ function renderTabs(){
 function renderNeeds(){
   const l=needs().sort((a,b)=>b.addedAt-a.addedAt);
   $('needsList').innerHTML=l.length?l.map(x=>{const lb=lastInfo(x.name);
-    return `<li class="need" data-id="${esc(x.id)}"><div class="top2"><div class="nm">${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}</div><button class="nDel" aria-label="حذف">✕</button></div>
+    return `<li class="need" data-id="${esc(x.id)}"><div class="top2"><div class="nm">${icoHtml(x)}${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}</div><button class="nDel" aria-label="حذف">✕</button></div>
     ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
     ${lb?`<div class="nlast">🕘 آخر مرة اتجاب ${ago(lb.doneAt)}${lb.shop?' من '+esc(lb.shop):''}</div>`:''}
     <div class="meta">ضافها ${esc(x.addedBy||'')} • ${ago(x.addedAt)}</div>
