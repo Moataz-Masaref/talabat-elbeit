@@ -1,7 +1,7 @@
-// طلبات البيت - Google Apps Script backend (v4)
+// طلبات البيت - Google Apps Script backend (v5)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
-const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop','photo'];
+const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop','photo','kind'];
 const SHOPS = 'Shops';
 const SCOLS = ['name','place','usedAt'];
 const HIST = 'History';
