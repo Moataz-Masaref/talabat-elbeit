@@ -120,7 +120,7 @@ label.l{display:block;font-size:13px;color:var(--mut);font-weight:600;margin:4px
 .thumb{flex:none;width:52px;height:52px;border-radius:12px;object-fit:cover;background:var(--soft)}
 .item.done .thumb{opacity:.4}
 .gsh{width:32px;height:32px;border-radius:10px;font-size:16px;display:grid;place-items:center;background:var(--g2)}
-.viewer{position:fixed;inset:0;background:#000e;z-index:40;display:none;align-items:center;justify-content:center;padding:20px}
+.viewer{position:fixed;inset:0;background:#000e;z-index:45;display:none;align-items:center;justify-content:center;padding:20px}
 .viewer.show{display:flex}.viewer img{max-width:100%;max-height:100%;border-radius:12px}
 .seg{display:flex;background:var(--card);border:1.5px solid var(--line);border-radius:14px;padding:4px;margin-bottom:14px}
 .seg button{flex:1;padding:9px;border-radius:10px;font-weight:600;font-size:14px}
@@ -150,6 +150,31 @@ select.f{appearance:none;-webkit-appearance:none}
 input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .ico{margin-inline-end:6px;font-size:18px}
 .hl .ico{font-size:16px}
+.search{margin:0 0 10px;padding:10px 14px}
+.undo{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:#23302a;color:#fff;padding:8px 8px 8px 18px;border-radius:30px;font-size:14px;opacity:0;transition:.25s;z-index:31;pointer-events:none;display:flex;align-items:center;gap:12px;white-space:nowrap}
+.undo.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
+.undo button{background:var(--amber);color:#fff;font-weight:700;padding:6px 14px;border-radius:20px}
+.marketBtn{display:block;width:100%;margin:2px 0 10px;padding:12px;border-radius:16px;background:var(--amber);color:#fff;font-weight:800;font-size:16px}
+.mk{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;flex-direction:column}
+.mk.show{display:flex}
+.mkHead{padding:calc(12px + env(safe-area-inset-top)) 16px 8px;display:flex;align-items:center;gap:10px}
+.mkHead h2{margin:0;font-size:20px;flex:1}
+.mkHead .x{padding:8px 16px;border-radius:14px;background:var(--card);font-weight:700}
+.mkProg{margin:0 16px 6px;font-weight:700;color:var(--mut);font-size:14px}
+.mkShops{display:flex;gap:8px;overflow-x:auto;padding:4px 16px 10px;scrollbar-width:none}.mkShops::-webkit-scrollbar{display:none}
+.mkBody{flex:1;overflow:auto;padding:0 12px 30px}
+.mkG{font-weight:800;color:var(--mut);margin:14px 6px 6px;font-size:14px}
+.mkI{display:flex;align-items:center;gap:14px;background:var(--card);border-radius:18px;padding:14px 16px;margin:8px 0;box-shadow:0 1px 3px #0000000d}
+.mkI .cb{flex:none;width:40px;height:40px;border-radius:12px;border:3px solid var(--ring);display:grid;place-items:center}
+.mkI.done .cb{background:var(--g);border-color:var(--g)}
+.mkI.done .cb::after{content:"";width:10px;height:18px;border:solid #fff;border-width:0 4px 4px 0;transform:rotate(45deg) translate(-2px,-2px)}
+.mkI .t{flex:1;min-width:0}
+.mkI .n{font-size:21px;font-weight:800;line-height:1.35}
+.mkI .q{font-size:16px;font-weight:700;color:var(--gtx)}
+.mkI .d{font-size:14px;color:var(--sub)}
+.mkI.done{opacity:.45}.mkI.done .n{text-decoration:line-through}
+.mkI img{width:58px;height:58px;border-radius:12px;object-fit:cover}
+.mkDone{text-align:center;padding:50px 20px;font-size:20px;font-weight:800;color:var(--gtx)}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 </style>
@@ -164,6 +189,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
   </div>
   <div class="hello" id="hello"></div>
   <div class="tabs" id="tabs"><button data-tab="orders">🧾 الطلبات <small id="tcO">0</small></button><button data-tab="needs">📝 النواقص <small id="tcN">0</small></button></div>
+  <input class="f search" id="qBox" placeholder="🔍 دوّر في القايمة..." autocomplete="off" type="search">
   <div class="prog" id="progBox"><div class="bar"><i id="barI"></i></div><b id="progT"></b></div>
   <div class="chips" id="chips"></div>
 </header>
@@ -235,9 +261,16 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 
 <div class="viewer" id="viewer"><img id="viewerImg" alt=""></div>
 <div class="toast" id="toast"></div>
+<div class="undo" id="undo"><span id="undoT"></span><button id="undoB">↩ تراجع</button></div>
+<div class="mk" id="mk">
+  <div class="mkHead"><h2>🛍️ أنا في السوق</h2><button class="x" id="mkX">خروج</button></div>
+  <div class="mkProg" id="mkProg"></div>
+  <div class="mkShops" id="mkShops"></div>
+  <div class="mkBody" id="mkBody"></div>
+</div>
 
 <script>
-const APP_VERSION = 'v7';
+const APP_VERSION = 'v8';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -351,7 +384,8 @@ function ago(t){ if(!t) return ''; const m=Math.round((Date.now()-t)/60000);
   if(d<30) return 'من '+d+' يوم'; const mo=Math.round(d/30); return mo===1?'من شهر':mo===2?'من شهرين':'من '+mo+' شهور'; }
 function render(){
   renderTabs(); renderNeeds(); fillKnown();
-  const items=orders();
+  const items=orders(); const Q=norm2($('qBox').value);
+  const match=x=>!Q||norm2(x.name).includes(Q)||norm2(x.shop).includes(Q)||norm2(x.note).includes(Q);
   const total=items.length, left=items.filter(x=>!x.done).length;
   $('hello').textContent=me?('أهلاً '+me+' 👋'):''; $('verTag').textContent=APP_VERSION;
   $('barI').style.width=(total?((total-left)/total*100):0)+'%';
@@ -362,9 +396,9 @@ function render(){
   if(filter!=='all'&&!used.some(p=>p.id===filter)) filter='all';
   $('chips').innerHTML=[{id:'all',n:'الكل',e:'📋'}].concat(used).map(p=>`<button class="chip ${filter===p.id?'on':''}" data-f="${p.id}">${p.e} ${p.n} <small>${cnt(p.id)}</small></button>`).join('');
   // groups
-  const shown=items.filter(x=>filter==='all'||x.place===filter);
-  if(!shown.length){$('list').innerHTML=`<div class="empty"><div>🧺</div><p>مفيش طلبات دلوقتي<br>دوس على "طلب جديد" وضيف اللي محتاجاه</p></div>`;return;}
-  let html='';
+  const shown=items.filter(x=>(filter==='all'||x.place===filter)&&match(x));
+  if(!shown.length){$('list').innerHTML=Q?`<div class="empty"><div>🔍</div><p>مفيش حاجة بالاسم ده</p></div>`:`<div class="empty"><div>🧺</div><p>مفيش طلبات دلوقتي<br>دوس على "طلب جديد" وضيف اللي محتاجاه</p></div>`;if($('mk').classList.contains('show')) renderMarket();return;}
+  let html=left?`<button class="marketBtn" id="mkBtn">🛍️ أنا في السوق</button>`:'';
   PLACES.forEach(p=>{
     const g=shown.filter(x=>(placeOf(x.place).id)===p.id); if(!g.length) return;
     g.sort((a,b)=>(a.done-b.done)||(a.done?b.doneAt-a.doneAt:((b.urgent-a.urgent)||String(a.shop||'').localeCompare(String(b.shop||''),'ar')||(a.addedAt-b.addedAt))));
@@ -381,20 +415,27 @@ function render(){
   });
   if(items.some(x=>x.done)) html+=`<button class="clear" id="clearBtn">🧹 شيل الحاجات اللي اتجابت</button>`;
   $('list').innerHTML=html;
+  if($('mk').classList.contains('show')) renderMarket();
 }
 
 /* ---------- events ---------- */
 $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.dataset.f;render();};
 $('list').onclick=e=>{
   if(e.target.closest('#clearBtn')){ if(confirm('تشيل كل الحاجات اللي اتشطبت من القايمة؟')){doOp({action:'clearDone'});toast('اتشالت ✓');} return; }
+  if(e.target.closest('#mkBtn')) return openMarket();
   const sb=e.target.closest('.gsh'); if(sb) return shareGroup(sb.dataset.share);
   const th=e.target.closest('.thumb'); if(th){ $('viewerImg').src=imgUrl(th.dataset.ph,1200); $('viewer').classList.add('show'); return; }
   const li=e.target.closest('.item'); if(!li) return; const id=li.dataset.id;
   if(e.target.closest('.edit')) return openItem(id);
   const x=view().find(i=>i.id===id); if(!x) return;
-  const done=!x.done; if(navigator.vibrate) navigator.vibrate(12);
-  doOp({action:'update',id,fields:{done,doneBy:done?me:'',doneAt:done?Date.now():''}});
+  toggleDone(x);
 };
+function toggleDone(x){
+  const done=!x.done; if(navigator.vibrate) navigator.vibrate(12);
+  const prev={done:x.done,doneBy:x.doneBy||'',doneAt:x.doneAt||''};
+  doOp({action:'update',id:x.id,fields:{done,doneBy:done?me:'',doneAt:done?Date.now():''}});
+  showUndo(done?('✓ '+x.name):('↺ '+x.name+' رجعت للقايمة'),{action:'update',id:x.id,fields:prev});
+}
 $('addBtn').onclick=()=>openItem(null);
 $('refreshBtn').onclick=()=>refresh(true);
 $('setBtn').onclick=()=>openSettings(false);
@@ -450,7 +491,8 @@ function saveItem(keep){
 $('fSave').onclick=()=>saveItem(false);
 $('fMore').onclick=()=>saveItem(true);
 $('fName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('fQty').focus();}});
-$('fDel').onclick=()=>{ if(confirm('تحذف الطلب ده؟')){doOp({action:'remove',id:editingId});$('itemOv').classList.remove('show');toast('اتحذف');} };
+$('fDel').onclick=()=>{ removeWithUndo(editingId); $('itemOv').classList.remove('show'); };
+function removeWithUndo(id){ const x=view().find(i=>i.id===id); if(!x) return; doOp({action:'remove',id}); showUndo('🗑️ اتحذف: '+x.name,{action:'add',item:{...x}}); }
 
 function openSettings(first){
   $('welcome').style.display=first?'':'none';
@@ -596,15 +638,31 @@ function snapName(name){
   let best=null,bs=0; knownNames().forEach((orig,key)=>{const s=key===k?1:simil(key,k); if(s>bs){bs=s;best=orig;}});
   return bs>=0.75?{name:best,score:bs}:{name,score:0};
 }
+function isItemWord(w){ if(String(w).length<3) return false; try{ if(knownNames().has(norm2(w))) return true; return typeof iconFor==='function'&&iconFor(w,'')!=='🛍️'; }catch(e){return false;} }
+/* split "كيلو طماطم وكيلوين خيار و3 علب لبن" into separate items */
+function splitItems(t){
+  t=String(t||'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[،,]/g,' و ').replace(/\s+/g,' ').trim();
+  const w=t.split(' '), segs=[[]];
+  for(let i=0;i<w.length;i++){
+    const tk=w[i];
+    if(tk==='و'){ if(segs[segs.length-1].length) segs.push([]); continue; }
+    if(tk.length>1&&tk[0]==='و'&&!isHalf(tk)){ const rest=tk.slice(1); if((isNum(rest)||isUnit(rest)||DUAL[rest]||isItemWord(rest))&&segs[segs.length-1].length){ segs.push([rest]); continue; } }
+    segs[segs.length-1].push(tk);
+  }
+  return segs.filter(s=>s.length).map(s=>s.join(' '));
+}
 function bestAlt(results){
   let best=null,bsc=-1;
   for(let a=0;a<results.length;a++){
-    const t=results[a].transcript, r=parseSpeech(t), sn=snapName(r.name);
-    const sc=(results[a].confidence||0.5)+sn.score*1.5+(r.qty?0.3:0)-(a*0.05);
-    if(sc>bsc){bsc=sc;best={t,qty:r.qty,name:sn.score>=0.75?sn.name:r.name};}
+    const t=results[a].transcript; let sc=(results[a].confidence||0.5)-(a*0.05);
+    const items=splitItems(t).map(seg=>{const r=parseSpeech(seg), sn=snapName(r.name); sc+=sn.score*1.5+(r.qty?0.3:0); return {qty:r.qty,name:sn.score>=0.75?sn.name:r.name};}).filter(x=>x.name);
+    if(!items.length) continue;
+    sc=sc/Math.max(1,items.length*0.8);
+    if(sc>bsc){bsc=sc;best={t,items,qty:items[0].qty,name:items[0].name};}
   }
-  return best;
+  return best||{t:'',items:[],qty:'',name:''};
 }
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let rec=null;
 if(SR){ $('fMic').style.display=''; $('nMic').style.display=''; }
 function startMic(btn,live,onDone){
@@ -622,8 +680,18 @@ function startMic(btn,live,onDone){
     rec.start(); btn.classList.add('rec'); live.textContent='🎙️ اتكلم دلوقتي... مثلاً: كيلوين طماطم';
   }catch(e){rec=null;toast('الكتابة بالصوت مش مدعومة هنا');}
 }
-$('fMic').onclick=()=>startMic($('fMic'),$('fLive'),b=>{ $('fName').value=b.name; if(b.qty) $('fQty').value=b.qty; showLast(); });
-$('nMic').onclick=()=>startMic($('nMic'),$('nLive'),b=>{ $('nName').value=(b.qty?b.qty+' ':'')+b.name; });
+$('fMic').onclick=()=>startMic($('fMic'),$('fLive'),b=>{
+  if(b.items.length>1&&!editingId){ // several items at once
+    b.items.forEach(it=>{ const lb=lastInfo(it.name);
+      doOp({action:'add',item:{id:newId('i'),name:it.name,qty:it.qty||'',shop:(lb&&lb.shop)||$('fShop').value.trim(),note:'',place:(lb&&lb.place)||fPlace,urgent:false,photo:'',done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}}); });
+    $('itemOv').classList.remove('show'); toast('اتضاف '+b.items.length+' طلبات ✓'); return;
+  }
+  $('fName').value=b.name; if(b.qty) $('fQty').value=b.qty; showLast(); });
+$('nMic').onclick=()=>startMic($('nMic'),$('nLive'),b=>{
+  if(b.items.length>1){ let n=0; b.items.forEach(it=>{ if(view().some(x=>!x.done&&norm2(x.name)===norm2(it.name))) return;
+      doOp({action:'add',item:{id:newId('n'),name:it.name,qty:it.qty||'',note:'',place:'',shop:'',urgent:false,photo:'',kind:'need',done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}}); n++; });
+    $('nLive').textContent=''; toast('اتسجل '+n+' نواقص ✓'); return; }
+  $('nName').value=(b.qty?b.qty+' ':'')+b.name; });
 
 /* ---------- needs (نواقص البيت) ---------- */
 function lastInfo(name){ const q=norm2(name); if(!q) return null; return purchases().find(x=>norm2(x.name)===q)||null; }
@@ -636,7 +704,7 @@ function renderTabs(){
   $('list').style.display=o?'':'none'; $('needsView').style.display=o?'none':''; $('addBtn').style.display=o?'':'none';
 }
 function renderNeeds(){
-  const l=needs().sort((a,b)=>b.addedAt-a.addedAt);
+  const Q=norm2($('qBox').value); const l=needs().filter(x=>!Q||norm2(x.name).includes(Q)||norm2(x.note).includes(Q)).sort((a,b)=>b.addedAt-a.addedAt);
   $('needsList').innerHTML=l.length?l.map(x=>{const lb=lastInfo(x.name);
     return `<li class="need" data-id="${esc(x.id)}"><div class="top2"><div class="nm">${icoHtml(x)}${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}</div><button class="nDel" aria-label="حذف">✕</button></div>
     ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
@@ -657,7 +725,7 @@ $('nAdd').onclick=addNeed;
 $('nName').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addNeed();}});
 $('needsList').onclick=e=>{
   const li=e.target.closest('.need'); if(!li) return; const id=li.dataset.id;
-  if(e.target.closest('.nDel')){ if(confirm('تشيلها من النواقص؟')){doOp({action:'remove',id});toast('اتشالت');} return; }
+  if(e.target.closest('.nDel')){ removeWithUndo(id); return; }
   if(e.target.closest('.toOrder')) openItem(id,true);
 };
 
@@ -688,6 +756,46 @@ function drawTheme(){const t=LS.get('theme','auto');document.querySelectorAll('#
 $('sTheme').onclick=e=>{const b=e.target.closest('button');if(!b)return;LS.set('theme',b.dataset.t);applyTheme();drawTheme();};
 if(window.matchMedia) matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',applyTheme);
 applyTheme();
+
+/* ---------- undo ---------- */
+let undoOp=null, ut;
+function showUndo(msg,op){ undoOp=op; $('undoT').textContent=msg; $('toast').classList.remove('show'); $('undo').classList.add('show'); clearTimeout(ut); ut=setTimeout(()=>{$('undo').classList.remove('show');undoOp=null;},5000); }
+$('undoB').onclick=()=>{ if(undoOp){ doOp(undoOp); undoOp=null; } $('undo').classList.remove('show'); toast('اترجعت ✓'); };
+
+/* ---------- search ---------- */
+$('qBox').addEventListener('input',render);
+
+/* ---------- shopping mode ---------- */
+let mkShop='all', wakeLock=null;
+async function keepAwake(){ try{ if('wakeLock' in navigator&&$('mk').classList.contains('show')&&document.visibilityState==='visible'&&!wakeLock){ wakeLock=await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release',()=>{wakeLock=null;}); } }catch(e){} }
+function openMarket(){ mkShop=LS.get('mkShop','all'); $('mk').classList.add('show'); renderMarket(); keepAwake(); }
+$('mkX').onclick=()=>{ $('mk').classList.remove('show'); try{wakeLock&&wakeLock.release();}catch(e){} wakeLock=null; render(); };
+document.addEventListener('visibilitychange',keepAwake);
+const shopKey=x=>x.shop?x.shop:'#'+placeOf(x.place).id;
+const shopLabel=k=>k[0]==='#'?(placeOf(k.slice(1)).e+' '+placeOf(k.slice(1)).n):('📍 '+k);
+function renderMarket(){
+  const all=orders(); const pend=all.filter(x=>!x.done);
+  const keys=[...new Set(pend.map(shopKey))];
+  if(mkShop!=='all'&&!keys.includes(mkShop)&&!all.some(x=>shopKey(x)===mkShop)) mkShop='all';
+  $('mkShops').innerHTML=['all'].concat(keys).map(k=>`<button class="chip ${mkShop===k?'on':''}" data-k="${esc(k)}">${k==='all'?'📋 الكل':esc(shopLabel(k))} <small>${k==='all'?pend.length:pend.filter(x=>shopKey(x)===k).length}</small></button>`).join('');
+  const l=all.filter(x=>mkShop==='all'||shopKey(x)===mkShop);
+  const left=l.filter(x=>!x.done).length;
+  $('mkProg').textContent=l.length?('باقي '+left+' من '+l.length):'';
+  if(!left&&!l.length){ $('mkBody').innerHTML='<div class="mkDone">مفيش طلبات 🎉</div>'; return; }
+  const groups={}; l.forEach(x=>{(groups[shopKey(x)]=groups[shopKey(x)]||[]).push(x);});
+  let h=left?'':'<div class="mkDone">🎉 كله اتجاب!</div>';
+  Object.keys(groups).sort((a,b)=>((groups[a].every(x=>x.done)?1:0)-(groups[b].every(x=>x.done)?1:0))||shopLabel(a).localeCompare(shopLabel(b),'ar')).forEach(k=>{
+    const g=groups[k].sort((a,b)=>(a.done-b.done)||(b.urgent-a.urgent)||(a.addedAt-b.addedAt));
+    if(mkShop==='all') h+=`<div class="mkG">${esc(shopLabel(k))}</div>`;
+    h+=g.map(x=>`<div class="mkI ${x.done?'done':''}" data-id="${esc(x.id)}"><div class="cb"></div><div class="t"><div class="n">${icoHtml(x)}${esc(x.name)}${x.urgent&&!x.done?' <span class="urg">مستعجل</span>':''}</div>${x.qty?`<div class="q">${esc(x.qty)}</div>`:''}${x.note?`<div class="d">${esc(x.note)}</div>`:''}</div>${x.photo?`<img src="${esc(imgUrl(x.photo,200))}" data-ph="${esc(x.photo)}" alt="">`:''}</div>`).join('');
+  });
+  $('mkBody').innerHTML=h;
+}
+$('mkShops').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;mkShop=b.dataset.k;LS.set('mkShop',mkShop);renderMarket();};
+$('mkBody').onclick=e=>{
+  const im=e.target.closest('img[data-ph]'); if(im){ $('viewerImg').src=imgUrl(im.dataset.ph,1200); $('viewer').classList.add('show'); return; }
+  const r=e.target.closest('.mkI'); if(!r) return; const x=view().find(i=>i.id===r.dataset.id); if(x) toggleDone(x);
+};
 
 let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800);}
 
