@@ -1,4 +1,4 @@
-// طلبات البيت - Google Apps Script backend (v13)
+// طلبات البيت - Google Apps Script backend (v17)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
 const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop','photo','kind'];
@@ -80,7 +80,9 @@ function doPost(e) {
     let shops = rows_(sh, SCOLS.length);
     let notes = rows_(ns, NCOLS.length);
     let notesChanged = false;
-    const res_ = extra => Object.assign({ ok: true, items: toObjs_(rows, COLS), shops: toObjs_(shops, SCOLS), notes: toObjs_(notes, NCOLS) }, extra || {});
+    const props = PropertiesService.getScriptProperties();
+    let ev = {}; try { ev = JSON.parse(props.getProperty('ev') || '{}'); } catch (x) {}
+    const res_ = extra => Object.assign({ ok: true, items: toObjs_(rows, COLS), shops: toObjs_(shops, SCOLS), notes: toObjs_(notes, NCOLS), ev: ev }, extra || {});
     const idx = id => rows.findIndex(r => String(r[0]) === String(id));
     let changed = true, shopsChanged = false;
 
@@ -135,6 +137,10 @@ function doPost(e) {
       changed = false;
       notes = notes.filter(r => String(r[0]) !== String(op.id));
       notesChanged = true;
+    } else if (op.action === 'event') {
+      changed = false;
+      const t = String(op.type || '');
+      if (['allDone', 'thanks'].indexOf(t) >= 0) { ev[t] = { by: String(op.by || ''), at: Date.now() }; props.setProperty('ev', JSON.stringify(ev)); }
     } else if (op.action === 'removeShop') {
       changed = false;
       shops = shops.filter(r => key_(r[0]) !== key_(op.name));

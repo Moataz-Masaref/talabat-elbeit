@@ -197,6 +197,18 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .vd button.on.g{background:var(--g2);color:var(--gtx);outline:2px solid var(--g)}.vd button.on.r{background:var(--redbg);color:var(--red);outline:2px solid var(--red)}
 #sAutoSw.on{background:var(--g)}
 #askOv{z-index:50}
+#evBox{padding:0 16px}
+#nearBar{width:calc(100% - 32px);margin:0 16px 10px}
+.evBar{display:flex;align-items:center;gap:10px;margin:0 0 10px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#fff3d6,#ffe1e6);color:#5a3b10;font-weight:700;box-shadow:0 2px 8px #0000001a}
+html[data-theme=dark] .evBar{background:linear-gradient(135deg,#3b3020,#3d2229);color:#f6dcb0}
+.evBar .t{flex:1;line-height:1.5}.evBar .t small{display:block;font-weight:600;opacity:.7;font-size:12px}
+.evBar .heart{padding:9px 14px;border-radius:14px;background:#e0574f;color:#fff;font-weight:800;white-space:nowrap}
+.evBar .x{width:30px;height:30px;border-radius:10px;opacity:.6}
+.fx{position:fixed;inset:0;pointer-events:none;z-index:60;overflow:hidden}
+.fx span{position:absolute;top:-40px;font-size:28px;animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(110vh) rotate(var(--r));opacity:.9}}
+.fxMsg{position:fixed;left:50%;top:38%;transform:translate(-50%,-50%) scale(.6);z-index:61;background:var(--card);color:var(--tx);padding:18px 26px;border-radius:24px;font-size:22px;font-weight:800;box-shadow:0 12px 40px #0004;opacity:0;transition:.35s;text-align:center;pointer-events:none}
+.fxMsg.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #askOv h2{font-size:18px;line-height:1.5}
 .askRow{display:flex;gap:8px}.askRow .f{flex:1}
 .askRow .paste{flex:none;padding:0 14px;height:50px;border-radius:14px;background:var(--g2);color:var(--gtx);font-weight:700;font-size:14px}
@@ -226,6 +238,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
   <div class="prog" id="progBox"><div class="bar"><i id="barI"></i></div><b id="progT"></b></div>
   <div class="chips" id="chips"></div>
 </header>
+<div id="evBox"></div>
 <button class="nearBar" id="nearBar" style="display:none"></button>
 <main id="list"></main>
 <main id="needsView" style="display:none">
@@ -339,7 +352,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 </div>
 
 <script>
-const APP_VERSION = 'v16';
+const APP_VERSION = 'v17';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -428,7 +441,7 @@ function renderHist(){
     <div class="s">${placeOf(x.place).e}${x.shop?' '+esc(x.shop):' '+placeOf(x.place).n}${x.doneBy?' • جابه '+esc(x.doneBy):''}</div></li>`;});
   $('hList').innerHTML=html;
 }
-function setShops(j){ if(Array.isArray(j.shops)){shops=j.shops;LS.set('shops',shops);} if(Array.isArray(j.notes)){bnotes=j.notes;LS.set('bnotes',bnotes);} }
+function setShops(j){ if(Array.isArray(j.shops)){shops=j.shops;LS.set('shops',shops);} if(Array.isArray(j.notes)){bnotes=j.notes;LS.set('bnotes',bnotes);} if(j.ev&&typeof j.ev==='object'){ev=j.ev;LS.set('ev',ev);setTimeout(checkEvents,0);} }
 let flushing=false;
 async function flush(){
   if(flushing||!API) return; flushing=true; setStatus('sync');
@@ -455,7 +468,7 @@ function ago(t){ if(!t) return ''; const m=Math.round((Date.now()-t)/60000);
   const d=Math.round(h/24); if(d<11) return d===1?'امبارح':d===2?'من يومين':'من '+d+' أيام';
   if(d<30) return 'من '+d+' يوم'; const mo=Math.round(d/30); return mo===1?'من شهر':mo===2?'من شهرين':'من '+mo+' شهور'; }
 function render(){
-  renderTabs(); renderNeeds(); fillKnown();
+  renderTabs(); renderNeeds(); fillKnown(); updateBadge(); if(typeof renderEvents==='function') renderEvents();
   const items=orders(); const Q=norm2($('qBox').value);
   const match=x=>!Q||norm2(x.name).includes(Q)||norm2(x.shop).includes(Q)||norm2(x.note).includes(Q);
   const total=items.length, left=items.filter(x=>!x.done).length;
@@ -507,6 +520,7 @@ function toggleDone(x){
   const done=!x.done; if(navigator.vibrate) navigator.vibrate(12);
   const prev={done:x.done,doneBy:x.doneBy||'',doneAt:x.doneAt||''};
   doOp({action:'update',id:x.id,fields:{done,doneBy:done?me:'',doneAt:done?Date.now():''}});
+  if(done) setTimeout(maybeAllDone,250);
   showUndo(done?('✓ '+x.name):('↺ '+x.name+' رجعت للقايمة'),{action:'update',id:x.id,fields:prev});
 }
 $('addBtn').onclick=()=>openItem(null);
@@ -1117,6 +1131,51 @@ async function notifyReady(){
   window.open('https://wa.me/'+(n||'')+'?text='+txt,'_blank');
 }
 
+/* ---------- 🎉 all done + ❤️ thanks ---------- */
+let ev=LS.get('ev',{});
+function burst(emojis,n,msg){
+  if(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches){ if(msg) toast(msg); return; }
+  const fx=document.createElement('div'); fx.className='fx';
+  for(let i=0;i<n;i++){ const e=document.createElement('span'); e.textContent=emojis[i%emojis.length];
+    e.style.left=(Math.random()*100)+'vw'; e.style.fontSize=(20+Math.random()*22)+'px'; e.style.setProperty('--r',(Math.random()*720-360)+'deg');
+    e.style.animationDuration=(1.8+Math.random()*1.6)+'s'; e.style.animationDelay=(Math.random()*0.6)+'s'; fx.appendChild(e); }
+  document.body.appendChild(fx); setTimeout(()=>fx.remove(),4200);
+  if(msg){ const m=document.createElement('div'); m.className='fxMsg'; m.textContent=msg; document.body.appendChild(m);
+    requestAnimationFrame(()=>m.classList.add('show')); setTimeout(()=>{m.classList.remove('show');setTimeout(()=>m.remove(),400);},2300); }
+  if(navigator.vibrate) navigator.vibrate([30,60,30]);
+}
+function maybeAllDone(){
+  const o=orders(); if(!o.length||o.some(x=>!x.done)) return;
+  burst(['🎉','✨','🛒','🥳','⭐'],40,'🎉 كله اتجاب!');
+  LS.set('seenAllDone',Date.now()); doOp({action:'event',type:'allDone',by:me});
+}
+function renderEvents(){
+  let h='';
+  const a=ev.allDone, t=ev.thanks;
+  if(a&&a.by&&a.by!==me&&+a.at>LS.get('seenAllDone',0)&&Date.now()-a.at<24*3600000)
+    h+=`<div class="evBar" data-e="allDone"><div class="t">🎉 ${esc(a.by)} جاب كل الطلبات<small>${ago(+a.at)}</small></div><button class="heart" id="sendThanks">❤️ تسلم إيدك</button><button class="x" data-x="allDone">✕</button></div>`;
+  if(t&&t.by&&t.by!==me&&+t.at>LS.get('seenThanks',0)&&Date.now()-t.at<24*3600000)
+    h+=`<div class="evBar" data-e="thanks"><div class="t">❤️ ${esc(t.by)} بتقولك تسلم إيدك<small>${ago(+t.at)}</small></div><button class="x" data-x="thanks">✕</button></div>`;
+  $('evBox').innerHTML=h; $('evBox').style.display=tab==='orders'?'':'none';
+}
+let evShownAt={};
+function checkEvents(){
+  const t=ev.thanks, a=ev.allDone;
+  if(t&&t.by&&t.by!==me&&+t.at>LS.get('seenThanks',0)&&evShownAt.thanks!==t.at&&Date.now()-t.at<24*3600000){ evShownAt.thanks=t.at; burst(['❤️','💕','💖','🌹'],30,'❤️ '+t.by+' بتقولك تسلم إيدك'); }
+  if(a&&a.by&&a.by!==me&&+a.at>LS.get('seenAllDone',0)&&evShownAt.allDone!==a.at&&Date.now()-a.at<24*3600000){ evShownAt.allDone=a.at; burst(['🎉','✨','🥳'],24,'🎉 '+a.by+' جاب كل الطلبات'); }
+  renderEvents();
+}
+$('evBox').onclick=e=>{
+  const x=e.target.closest('[data-x]'); if(x){ LS.set(x.dataset.x==='thanks'?'seenThanks':'seenAllDone',Date.now()); renderEvents(); return; }
+  if(e.target.closest('#sendThanks')){ doOp({action:'event',type:'thanks',by:me}); LS.set('seenAllDone',Date.now()); renderEvents(); burst(['❤️','💕','💖'],18,'❤️ وصله الشكر'); }
+};
+
+/* ---------- 🔴 number on the app icon ---------- */
+function updateBadge(){ try{ const n=orders().filter(x=>!x.done).length; if('setAppBadge' in navigator){ (n?navigator.setAppBadge(n):navigator.clearAppBadge()).catch(()=>{}); } }catch(e){} }
+async function registerBadgeSync(){ try{ const reg=await navigator.serviceWorker.ready; if(!reg.periodicSync) return;
+  const st=await navigator.permissions.query({name:'periodic-background-sync'}); if(st.state!=='granted') return;
+  await reg.periodicSync.register('badge',{minInterval:60*60*1000}); }catch(e){} }
+
 let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800);}
 
 /* ---------- start ---------- */
@@ -1128,7 +1187,7 @@ setInterval(()=>{ if(document.visibilityState==='visible') refresh(); },10000);
 setInterval(render,60000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ refresh(); checkVersion(); setTimeout(checkNearby,800); } });
 window.addEventListener('online',()=>flush());
-if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').then(registerBadgeSync).catch(()=>{});
 </script>
 </body>
 </html>
