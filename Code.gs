@@ -1,4 +1,4 @@
-// طلبات البيت - Google Apps Script backend (v9)
+// طلبات البيت - Google Apps Script backend (v12)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
 const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop','photo','kind'];
@@ -68,6 +68,7 @@ function doPost(e) {
   lock.waitLock(15000);
   try {
     const op = JSON.parse(e.postData.contents);
+    if (op.action === 'resolve') return out_({ ok: true, url: resolveLink_(op.url) });
     if (op.action === 'upload') {
       const bytes = Utilities.base64Decode(String(op.data).split(',').pop());
       const file = folder_().createFile(Utilities.newBlob(bytes, 'image/jpeg', 'img_' + Date.now() + '.jpg'));
@@ -151,6 +152,28 @@ function doPost(e) {
   } finally {
     lock.releaseLock();
   }
+}
+
+// يفك لينك خرايط جوجل المختصر (maps.app.goo.gl) لحد ما يوصل للينك فيه الإحداثيات
+function resolveLink_(url) {
+  let u = String(url || '').trim();
+  const ok = x => /^https?:\/\/([a-z0-9-]+\.)*(goo\.gl|google\.[a-z.]+|g\.co)(\/|$)/i.test(x);
+  if (!ok(u)) return u;
+  for (let i = 0; i < 6; i++) {
+    const r = UrlFetchApp.fetch(u, { followRedirects: false, muteHttpExceptions: true });
+    const h = r.getHeaders(); const loc = h['Location'] || h['location'];
+    if (loc) { u = /^https?:/.test(loc) ? loc : u.replace(/^(https?:\/\/[^\/]+).*/, '$1') + loc; if (!ok(u)) break; continue; }
+    const body = r.getContentText().slice(0, 300000);
+    const m = body.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || body.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || body.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/);
+    if (m && !/@-?\d+\.\d+,-?\d+\.\d+/.test(u) && !/!3d/.test(u)) u += ' @' + m[1] + ',' + m[2];
+    break;
+  }
+  return u;
+}
+
+// شغّل الدالة دي مرة واحدة من المحرر عشان توافق على صلاحية فتح اللينكات
+function setupLinks() {
+  Logger.log(resolveLink_('https://maps.app.goo.gl/'));
 }
 
 // شغّل الدالة دي مرة واحدة من المحرر عشان توافق على صلاحية Drive للصور
