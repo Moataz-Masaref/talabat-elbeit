@@ -154,6 +154,8 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .undo{position:fixed;bottom:100px;left:50%;transform:translateX(-50%) translateY(20px);background:#23302a;color:#fff;padding:8px 8px 8px 18px;border-radius:30px;font-size:14px;opacity:0;transition:.25s;z-index:31;pointer-events:none;display:flex;align-items:center;gap:12px;white-space:nowrap}
 .undo.show{opacity:1;transform:translateX(-50%);pointer-events:auto}
 .undo button{background:var(--amber);color:#fff;font-weight:700;padding:6px 14px;border-radius:20px}
+.topBtns{display:flex;gap:8px;margin:2px 0 10px}.topBtns .marketBtn{margin:0;flex:1}
+.notifyBtn{background:#25a35a!important}
 .marketBtn{display:block;width:100%;margin:2px 0 10px;padding:12px;border-radius:16px;background:var(--amber);color:#fff;font-weight:800;font-size:16px}
 .mk{position:fixed;inset:0;background:var(--bg);z-index:25;display:none;flex-direction:column}
 .mk.show{display:flex}
@@ -294,6 +296,8 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
     <button class="btn sec" id="sShare" style="width:100%;margin-bottom:10px">📤 ابعت اللينك للطرف التاني</button>
   </div>
   <button class="btn sec" id="sShops" style="width:100%;margin-bottom:12px">📍 أماكن المحلات</button>
+  <label class="l">رقم واتساب اللي يوصله تنبيه "الطلبات جاهزة"</label>
+  <input class="f" id="sPhone" placeholder="مثلاً: 05xxxxxxxx" inputmode="tel" dir="ltr" autocomplete="off">
   <label class="l">لهجة الكتابة بالصوت</label>
   <select class="f" id="sMicLang"><option value="ar-EG">مصري</option><option value="ar-SA">سعودي</option><option value="ar-AE">خليجي</option><option value="ar">فصحى</option></select>
   <button class="btn" id="sSave" style="width:100%">حفظ</button>
@@ -332,7 +336,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 </div>
 
 <script>
-const APP_VERSION = 'v13';
+const APP_VERSION = 'v14';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -463,7 +467,7 @@ function render(){
   // groups
   const shown=items.filter(x=>(filter==='all'||x.place===filter)&&match(x));
   if(!shown.length){$('list').innerHTML=Q?`<div class="empty"><div>🔍</div><p>مفيش حاجة بالاسم ده</p></div>`:`<div class="empty"><div>🧺</div><p>مفيش طلبات دلوقتي<br>دوس على "طلب جديد" وضيف اللي محتاجاه</p></div>`;if($('mk').classList.contains('show')) renderMarket();return;}
-  let html=left?`<button class="marketBtn" id="mkBtn">🛍️ أنا في السوق</button>`:'';
+  let html=left?`<div class="topBtns"><button class="marketBtn" id="mkBtn">🛍️ أنا في السوق</button><button class="marketBtn notifyBtn" id="notifyBtn">📣 الطلبات جاهزة</button></div>`:'';
   PLACES.forEach(p=>{
     const g=shown.filter(x=>(placeOf(x.place).id)===p.id); if(!g.length) return;
     g.sort((a,b)=>(a.done-b.done)||(a.done?b.doneAt-a.doneAt:((b.urgent-a.urgent)||String(a.shop||'').localeCompare(String(b.shop||''),'ar')||(a.addedAt-b.addedAt))));
@@ -488,6 +492,7 @@ $('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;filter=b.d
 $('list').onclick=e=>{
   if(e.target.closest('#clearBtn')){ ask({title:'تشيل كل الحاجات اللي اتشطبت من القايمة؟',hint:'هتتنقل للسجل 📜 وتقدر تشوفها هناك.',yes:'شيلها'}).then(ok=>{ if(ok!==null){doOp({action:'clearDone'});toast('اتشالت ✓');} }); return; }
   if(e.target.closest('#mkBtn')) return openMarket();
+  if(e.target.closest('#notifyBtn')) return notifyReady();
   const sb=e.target.closest('.gsh'); if(sb) return shareGroup(sb.dataset.share);
   const th=e.target.closest('.thumb'); if(th){ $('viewerImg').src=imgUrl(th.dataset.ph,1200); $('viewer').classList.add('show'); return; }
   const li=e.target.closest('.item'); if(!li) return; const id=li.dataset.id;
@@ -563,13 +568,13 @@ function removeWithUndo(id){ const x=view().find(i=>i.id===id); if(!x) return; d
 function openSettings(first){
   $('welcome').style.display=first?'':'none';
   $('advanced').style.display=(first&&API)?'none':'';
-  $('sName').value=me; $('sApi').value=API; drawTheme(); $('sMicLang').value=LS.get('micLang','ar-EG'); drawVer();
+  $('sName').value=me; $('sApi').value=API; drawTheme(); $('sPhone').value=LS.get('notifyPhone',''); $('sMicLang').value=LS.get('micLang','ar-EG'); drawVer();
   $('sStatus').textContent=API?'المزامنة شغالة: أي حاجة تتضاف هتظهر عند الطرف التاني.':'من غير لينك المزامنة القايمة هتتحفظ على الموبايل ده بس.';
   $('setOv').classList.add('show');
 }
 $('sSave').onclick=()=>{
   const n=$('sName').value.trim(); if(!n){$('sName').focus();toast('اكتب اسمك');return;}
-  me=n; LS.set('me',me); LS.set('micLang',$('sMicLang').value);
+  me=n; LS.set('me',me); LS.set('micLang',$('sMicLang').value); LS.set('notifyPhone',$('sPhone').value.trim());
   const a=$('sApi').value.trim();
   if(a!==API){API=a;LS.set('api',API);server=[];queue=[];LS.set('items',[]);LS.set('queue',[]);}
   $('setOv').classList.remove('show'); setStatus(''); render(); refresh(true);
@@ -1071,6 +1076,30 @@ window.addEventListener('popstate',()=>{
   if(Date.now()-lastBack<2000){ history.back(); return; }   // second back → leave the app
   lastBack=Date.now(); toast('اضغط رجوع مرة كمان عشان تخرج'); try{history.pushState({guard:1},'');}catch(e){}
 });
+
+/* ---------- 📣 "orders are ready" WhatsApp message ---------- */
+function waNumber(t){ let d=String(t||'').replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[^\d+]/g,'');
+  if(!d) return ''; if(d.startsWith('+')) return d.slice(1); if(d.startsWith('00')) return d.slice(2);
+  if(/^05\d{8}$/.test(d)) return '966'+d.slice(1);      // Saudi mobile
+  if(/^01\d{9}$/.test(d)) return '20'+d.slice(1);       // Egyptian mobile
+  return d; }
+async function notifyReady(){
+  const pend=orders().filter(x=>!x.done); if(!pend.length) return toast('مفيش طلبات باقية');
+  let phone=LS.get('notifyPhone','');
+  if(!phone){ const t=await ask({title:'📣 هنبعت التنبيه لمين؟',hint:'اكتب رقم الواتساب مرة واحدة بس، وهيتحفظ. تقدر تغيره بعدين من ⚙️. ولو سبته فاضي، واتساب هيسألك تختار مين.',input:true,placeholder:'مثلاً: 05xxxxxxxx',yes:'كمّل'}); if(t===null) return; phone=t.trim(); LS.set('notifyPhone',phone); }
+  const groups={}; pend.forEach(x=>{const k=shopKey(x); (groups[k]=groups[k]||[]).push(x);});
+  const shopsN=Object.keys(groups).length;
+  let m='📣 الطلبات جاهزة'+(me?' — من '+me:'')+'\n🛒 '+pend.length+(pend.length>2&&pend.length<11?' طلبات':' طلب')+(shopsN>1?' من '+shopsN+' محلات':'')+':\n';
+  routeOrder(Object.keys(groups)).forEach(k=>{
+    m+='\n'+(k[0]==='#'?placeOf(k.slice(1)).e+' '+placeOf(k.slice(1)).n:'📍 '+k)+'\n';
+    groups[k].sort((a,b)=>(b.urgent-a.urgent)||(a.addedAt-b.addedAt)).forEach(x=>{
+      m+='• '+x.name+(x.qty?' ('+x.qty+')':'')+(x.urgent?' ⚠️ مستعجل':'')+(x.shop&&branchOf(x.shop)?' — '+x.shop:'')+'\n';
+      if(x.note) m+='   '+x.note+'\n'; });
+  });
+  m+='\n📲 افتح القايمة: '+location.origin+location.pathname;
+  const n=waNumber(phone);
+  window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(m),'_blank');
+}
 
 let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800);}
 
