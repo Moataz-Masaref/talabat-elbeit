@@ -320,6 +320,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 <div class="ov" id="askOv"><div class="sheet">
   <div class="grab"></div>
   <h2 id="askT"></h2>
+  <div class="hint" id="askPre" style="display:none;white-space:pre-wrap;background:var(--card);border-radius:12px;padding:10px 12px;max-height:38vh;overflow:auto;color:var(--tx)"></div>
   <div class="hint" id="askH"></div>
   <div class="askRow" id="askRow"><input class="f" id="askI" autocomplete="off" dir="auto"><button class="paste" id="askPaste">📋 الصق</button></div>
   <div class="btns"><button class="btn sec" id="askNo">إلغاء</button><button class="btn" id="askYes">تمام</button></div>
@@ -336,7 +337,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 </div>
 
 <script>
-const APP_VERSION = 'v14';
+const APP_VERSION = 'v15';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -1025,18 +1026,19 @@ $('fNoteSave').onclick=()=>{
 $('fNotes').onclick=e=>{ const b=e.target.closest('.x'); if(!b) return; const n=notesView().find(x=>x.id===b.dataset.id); doOp({action:'noteRemove',id:b.dataset.id}); drawNotes(); if(n) showUndo('اتمسحت الملاحظة',{action:'noteAdd',note:n}); };
 
 /* ---------- in-app dialogs (instead of the browser's prompt/confirm) ---------- */
-let askRes=null;
+let askRes=null, askLastNo=false;
 function ask(o){ return new Promise(res=>{
   if(askRes) askRes(null);
   askRes=res;
   $('askT').textContent=o.title||''; $('askH').textContent=o.hint||''; $('askH').style.display=o.hint?'':'none';
+  $('askPre').textContent=o.pre||''; $('askPre').style.display=o.pre?'':'none';
   $('askRow').style.display=o.input?'':'none'; $('askI').value=o.value||''; $('askI').placeholder=o.placeholder||'';
-  $('askPaste').style.display=o.paste?'':'none'; $('askYes').textContent=o.yes||'تمام'; $('askNo').style.display=o.noCancel?'none':'';
+  $('askPaste').style.display=o.paste?'':'none'; $('askYes').textContent=o.yes||'تمام'; $('askNo').style.display=o.noCancel?'none':''; $('askNo').textContent=o.no||'إلغاء'; askLastNo=false;
   $('askOv').classList.add('show'); if(o.input) setTimeout(()=>{$('askI').focus(); if(o.value) $('askI').select();},250);
 }); }
 function askDone(v){ const r=askRes; askRes=null; if($('askOv').classList.contains('show')) $('askOv').classList.remove('show'); if(r) r(v); }
 $('askYes').onclick=()=>askDone($('askRow').style.display===''?$('askI').value:'');
-$('askNo').onclick=()=>askDone(null);
+$('askNo').onclick=()=>{ askLastNo=true; askDone(null); };
 $('askI').addEventListener('keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); $('askYes').click(); } });
 $('askPaste').onclick=async()=>{ try{ const t=await navigator.clipboard.readText(); if(t){ $('askI').value=t.trim(); } else toast('مفيش حاجة منسوخة'); }catch(e){ toast('اضغط مطوّل في الخانة واختار لصق'); $('askI').focus(); } };
 new MutationObserver(()=>{ if(!$('askOv').classList.contains('show')&&askRes){ const r=askRes; askRes=null; r(null); } }).observe($('askOv'),{attributes:true,attributeFilter:['class']});
@@ -1089,7 +1091,8 @@ async function notifyReady(){
   if(!phone){ const t=await ask({title:'📣 هنبعت التنبيه لمين؟',hint:'اكتب رقم الواتساب مرة واحدة بس، وهيتحفظ. تقدر تغيره بعدين من ⚙️. ولو سبته فاضي، واتساب هيسألك تختار مين.',input:true,placeholder:'مثلاً: 05xxxxxxxx',yes:'كمّل'}); if(t===null) return; phone=t.trim(); LS.set('notifyPhone',phone); }
   const groups={}; pend.forEach(x=>{const k=shopKey(x); (groups[k]=groups[k]||[]).push(x);});
   const shopsN=Object.keys(groups).length;
-  let m='📣 الطلبات جاهزة'+(me?' — من '+me:'')+'\n🛒 '+pend.length+(pend.length>2&&pend.length<11?' طلبات':' طلب')+(shopsN>1?' من '+shopsN+' محلات':'')+':\n';
+  const cnt=(n,unit,two,many)=>n===1?unit+' واحد':n===2?two:n+' '+(n<11?many:unit);
+  let m='📣 الطلبات جاهزة'+(me?' — من '+me:'')+'\n🛒 '+cnt(pend.length,'طلب','طلبين','طلبات')+(shopsN>1?' من '+cnt(shopsN,'محل','محلين','محلات'):'')+':\n';
   routeOrder(Object.keys(groups)).forEach(k=>{
     m+='\n'+(k[0]==='#'?placeOf(k.slice(1)).e+' '+placeOf(k.slice(1)).n:'📍 '+k)+'\n';
     groups[k].sort((a,b)=>(b.urgent-a.urgent)||(a.addedAt-b.addedAt)).forEach(x=>{
@@ -1097,8 +1100,13 @@ async function notifyReady(){
       if(x.note) m+='   '+x.note+'\n'; });
   });
   m+='\n📲 افتح القايمة: '+location.origin+location.pathname;
-  const n=waNumber(phone);
-  window.open('https://wa.me/'+(n||'')+'?text='+encodeURIComponent(m),'_blank');
+  const n=waNumber(phone), txt=encodeURIComponent(m);
+  const android=/android/i.test(navigator.userAgent);
+  const r=await ask({title:'📣 ابعت التنبيه',pre:m,hint:android?'لو عندك واتساب مكرر: دوس "افتح واتساب" والموبايل هيسألك تبعت من أنهي واحد. ولو مسألش، دوس "انسخ الرسالة" وافتح الواتس اللي عايزاه والصقها.':'دوس "افتح واتساب"، أو انسخ الرسالة والصقها بنفسك.',yes:'📲 افتح واتساب',no:'📋 انسخ الرسالة'});
+  if(r===null){ if(askLastNo){ try{ await navigator.clipboard.writeText(m); toast('✓ الرسالة اتنسخت، افتح الواتساب والصقها'); }catch(e){ toast('مقدرتش أنسخ، جرب تاني'); } } return; }
+  // whatsapp:// lets Android show its chooser when the app is installed twice (dual apps)
+  if(android) location.href='whatsapp://send?'+(n?'phone='+n+'&':'')+'text='+txt;
+  else window.open('https://wa.me/'+(n||'')+'?text='+txt,'_blank');
 }
 
 let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800);}
