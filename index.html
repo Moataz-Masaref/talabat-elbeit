@@ -175,6 +175,26 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .mkI.done{opacity:.45}.mkI.done .n{text-decoration:line-through}
 .mkI img{width:58px;height:58px;border-radius:12px;object-fit:cover}
 .mkDone{text-align:center;padding:50px 20px;font-size:20px;font-weight:800;color:var(--gtx)}
+.nearBar{display:block;width:100%;text-align:start;margin:0 0 10px;padding:11px 14px;border-radius:16px;background:var(--ambg);border:1.5px solid var(--ambd);color:var(--amtx);font-weight:700;font-size:14px}
+.mkTools{display:flex;gap:8px;margin:0 16px 6px;flex-wrap:wrap}
+.mkTools button{padding:8px 12px;border-radius:12px;background:var(--card);font-weight:700;font-size:13px;color:var(--gtx);border:1.5px solid var(--line)}
+.dist{font-size:11px;font-weight:700;opacity:.75}
+.shRow{background:var(--card);border-radius:16px;padding:12px 14px;margin-bottom:10px}
+.shRow .t{font-weight:800;font-size:16px}
+.shRow .s{font-size:13px;color:var(--mut);margin:2px 0 8px}
+.shRow .b{display:flex;gap:6px;flex-wrap:wrap}
+.shRow .b button{padding:7px 11px;border-radius:10px;background:var(--g2);color:var(--gtx);font-weight:700;font-size:13px}
+.bn{font-size:13px;line-height:1.7;margin-top:2px}
+.bn .good{color:var(--gtx);font-weight:700}.bn .bad{color:var(--red);font-weight:700}
+.notesBox{margin:-2px 0 10px}
+.nItem{display:flex;align-items:center;gap:6px;background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:6px 10px;margin-bottom:6px;font-size:14px}
+.nItem span{flex:1}.nItem .x{color:var(--mut);width:26px;height:26px}
+.nAddRow{background:var(--card);border:1.5px dashed var(--ring);border-radius:14px;padding:10px;margin-bottom:10px}
+.nAddRow .row{display:flex;gap:8px}
+.vd{display:flex;gap:6px;margin-bottom:8px}.vd button{flex:1;padding:8px;border-radius:10px;background:var(--soft);font-weight:700}
+.vd button.on.g{background:var(--g2);color:var(--gtx);outline:2px solid var(--g)}.vd button.on.r{background:var(--redbg);color:var(--red);outline:2px solid var(--red)}
+#sAutoSw.on{background:var(--g)}
+.linkBtn{font-size:13px;font-weight:700;color:var(--gtx);padding:4px 0;margin-bottom:8px}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
 </style>
@@ -193,6 +213,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
   <div class="prog" id="progBox"><div class="bar"><i id="barI"></i></div><b id="progT"></b></div>
   <div class="chips" id="chips"></div>
 </header>
+<button class="nearBar" id="nearBar" style="display:none"></button>
 <main id="list"></main>
 <main id="needsView" style="display:none">
   <div class="needAdd"><input class="f" id="nName" placeholder="إيه اللي ناقص في البيت؟" autocomplete="off" list="knownNames"><button class="mic" id="nMic" aria-label="اكتب بالصوت" style="display:none">🎤</button><button class="btn" id="nAdd">ضيف</button></div>
@@ -213,6 +234,14 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
   <div class="nameRow"><input class="f" id="fName" placeholder="عايزة إيه؟ (مثلاً: طماطم)" autocomplete="off" list="knownNames"><button class="mic" id="fMic" aria-label="اكتب بالصوت" style="display:none">🎤</button></div>
   <div class="micLive" id="fLive"></div>
   <div class="last" id="fLast"></div>
+  <div class="notesBox" id="fNotes"></div>
+  <button class="linkBtn" id="fNoteBtn">👍👎 ملاحظة على ماركة الصنف ده</button>
+  <div class="nAddRow" id="fNoteAdd" style="display:none">
+    <div class="vd" id="fNoteVd"><button class="g" data-v="good">👍 كويسة / بنحبها</button><button class="r" data-v="bad">👎 وحشة / متتجابش</button></div>
+    <div class="row"><input class="f" id="fNoteBrand" placeholder="الماركة (مثلاً: المراعي)" autocomplete="off"></div>
+    <input class="f" id="fNoteText" placeholder="ملاحظة (اختياري)" autocomplete="off">
+    <button class="btn" id="fNoteSave" style="width:100%">حفظ الملاحظة</button>
+  </div>
   <div class="row"><input class="f" id="fQty" placeholder="الكمية (مثلاً: 2 كيلو)" autocomplete="off"></div>
   <label class="l">منين؟</label>
   <div class="places" id="fPlaces"></div>
@@ -253,24 +282,33 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
     <div class="hint" id="sStatus"></div>
     <button class="btn sec" id="sShare" style="width:100%;margin-bottom:10px">📤 ابعت اللينك للطرف التاني</button>
   </div>
+  <button class="btn sec" id="sShops" style="width:100%;margin-bottom:12px">📍 أماكن المحلات</button>
   <label class="l">لهجة الكتابة بالصوت</label>
   <select class="f" id="sMicLang"><option value="ar-EG">مصري</option><option value="ar-SA">سعودي</option><option value="ar-AE">خليجي</option><option value="ar">فصحى</option></select>
   <button class="btn" id="sSave" style="width:100%">حفظ</button>
   <div class="verLine" id="verLine"></div>
 </div></div>
 
+<div class="ov" id="shopsOv"><div class="sheet">
+  <div class="grab"></div>
+  <h2>📍 أماكن المحلات</h2>
+  <div class="hint">حدد مكان كل محل مرة واحدة: وانت جوه المحل دوس "أنا هنا دلوقتي"، أو الصق لينك المحل من خرايط جوجل. بعدها لما تفتح الأداة وانت في المحل هتفتحلك طلباته على طول.</div>
+  <div class="tog" id="sAuto">افتح طلبات المحل لوحدها لما أكون جواه <span class="sw" id="sAutoSw"></span></div>
+  <div id="shopsList"></div>
+</div></div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt=""></div>
 <div class="toast" id="toast"></div>
 <div class="undo" id="undo"><span id="undoT"></span><button id="undoB">↩ تراجع</button></div>
 <div class="mk" id="mk">
   <div class="mkHead"><h2>🛍️ أنا في السوق</h2><button class="x" id="mkX">خروج</button></div>
   <div class="mkProg" id="mkProg"></div>
+  <div class="mkTools" id="mkTools"></div>
   <div class="mkShops" id="mkShops"></div>
   <div class="mkBody" id="mkBody"></div>
 </div>
 
 <script>
-const APP_VERSION = 'v8';
+const APP_VERSION = 'v9';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -285,7 +323,8 @@ let API=LS.get('api',DEFAULT_API)||DEFAULT_API;
 let me=LS.get('me','');
 let server=LS.get('items',[]);
 let queue=LS.get('queue',[]);
-let shops=LS.get('shops',[]); // [{name,place,usedAt}]
+let shops=LS.get('shops',[]); // [{name,place,usedAt,lat,lng}]
+let bnotes=LS.get('bnotes',[]); // brand notes [{id,item,brand,verdict,text,by,at}]
 let hist=LS.get('hist',[]); let histAt=0;
 let tab=LS.get('tab','orders'), convertMode=false;
 let filter='all', editingId=null, fPlace=LS.get('lastPlace','super'), fUrgent=false, fPhoto='', photoBusy=false;
@@ -305,9 +344,11 @@ const orders=()=>view().filter(x=>x.kind!=='need'), needs=()=>view().filter(x=>x
 const key=s=>String(s||'').trim().toLowerCase();
 function applyShop(list,op){
   if(op.action==='removeShop') return list.filter(s=>key(s.name)!==key(op.name));
+  if(op.action==='shopLoc'){ const old=list.find(s=>key(s.name)===key(op.name))||{name:op.name,place:op.place||'',usedAt:Date.now()}; return list.filter(s=>key(s.name)!==key(op.name)).concat([{...old,lat:String(op.lat),lng:String(op.lng)}]); }
   const f=op.action==='add'?op.item:op.action==='update'?op.fields:null;
   if(!f||!f.shop) return list;
-  const o={name:String(f.shop).trim(),place:f.place||'',usedAt:Date.now()};
+  const old=list.find(s=>key(s.name)===key(f.shop))||{};
+  const o={...old,name:String(f.shop).trim(),place:f.place||old.place||'',usedAt:Date.now()};
   return list.filter(s=>key(s.name)!==key(o.name)).concat([o]);
 }
 function shopsView(){let l=shops.slice();queue.forEach(op=>l=applyShop(l,op));return l.sort((a,b)=>(+b.usedAt||0)-(+a.usedAt||0));}
@@ -315,7 +356,7 @@ function doOp(op){
   if(op.action==='clearDone'){ // keep cleared items in local history right away
     const ids=new Set(hist.map(h=>h.id)); view().filter(x=>x.done&&!ids.has(x.id)).forEach(x=>hist.push({...x})); LS.set('hist',hist); histAt=0;
   }
-  if(!API){server=applyOp(server,op);shops=applyShop(shops,op);LS.set('items',server);LS.set('shops',shops);render();return;}
+  if(!API){server=applyOp(server,op);shops=applyShop(shops,op);bnotes=applyNote(bnotes,op);LS.set('items',server);LS.set('shops',shops);LS.set('bnotes',bnotes);render();return;}
   queue.push(op);LS.set('queue',queue);render();flush();
 }
 async function call(payload){
@@ -356,7 +397,7 @@ function renderHist(){
     <div class="s">${placeOf(x.place).e}${x.shop?' '+esc(x.shop):' '+placeOf(x.place).n}${x.doneBy?' • جابه '+esc(x.doneBy):''}</div></li>`;});
   $('hList').innerHTML=html;
 }
-function setShops(j){ if(Array.isArray(j.shops)){shops=j.shops;LS.set('shops',shops);} }
+function setShops(j){ if(Array.isArray(j.shops)){shops=j.shops;LS.set('shops',shops);} if(Array.isArray(j.notes)){bnotes=j.notes;LS.set('bnotes',bnotes);} }
 let flushing=false;
 async function flush(){
   if(flushing||!API) return; flushing=true; setStatus('sync');
@@ -475,7 +516,8 @@ function openItem(id,convert){
   $('fLive').textContent='';
   fPhoto=x?x.photo||'':''; photoBusy=false; drawPhoto();
   $('freqBox').style.display=x?'none':''; drawFreq();
-  drawPlaces(); drawShops(); showLast(); loadHist(); $('itemOv').classList.add('show'); setTimeout(()=>{ if(!x) $('fName').focus(); },250);
+  $('fNoteAdd').style.display='none';
+  drawPlaces(); drawShops(); showLast(); drawNotes(); loadHist(); $('itemOv').classList.add('show'); setTimeout(()=>{ if(!x) $('fName').focus(); },250);
 }
 function saveItem(keep){
   const name=$('fName').value.trim(); if(!name){$('fName').focus();toast('اكتب اسم الحاجة الأول');return;}
@@ -485,7 +527,7 @@ function saveItem(keep){
   if(convertMode){ fields.kind=''; fields.addedAt=Date.now(); fields.addedBy=me; }
   if(editingId) doOp({action:'update',id:editingId,fields});
   else doOp({action:'add',item:{id:'i'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),...fields,done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}});
-  if(keep&&!editingId){ $('fName').value='';$('fQty').value='';$('fNote').value='';fUrgent=false;$('fUrgSw').classList.remove('on');fPhoto='';drawPhoto();drawFreq();drawShops();showLast();$('fName').focus();toast('اتضافت ✓ ضيف اللي بعدها'); }
+  if(keep&&!editingId){ $('fName').value='';$('fQty').value='';$('fNote').value='';fUrgent=false;$('fUrgSw').classList.remove('on');fPhoto='';drawPhoto();drawFreq();drawShops();showLast();drawNotes();$('fName').focus();toast('اتضافت ✓ ضيف اللي بعدها'); }
   else { $('itemOv').classList.remove('show'); toast(convertMode?'اتحولت لطلب ✓':editingId?'اتعدلت ✓':'اتضافت ✓'); if(convertMode){convertMode=false;} }
 }
 $('fSave').onclick=()=>saveItem(false);
@@ -686,7 +728,7 @@ $('fMic').onclick=()=>startMic($('fMic'),$('fLive'),b=>{
       doOp({action:'add',item:{id:newId('i'),name:it.name,qty:it.qty||'',shop:(lb&&lb.shop)||$('fShop').value.trim(),note:'',place:(lb&&lb.place)||fPlace,urgent:false,photo:'',done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}}); });
     $('itemOv').classList.remove('show'); toast('اتضاف '+b.items.length+' طلبات ✓'); return;
   }
-  $('fName').value=b.name; if(b.qty) $('fQty').value=b.qty; showLast(); });
+  $('fName').value=b.name; if(b.qty) $('fQty').value=b.qty; showLast(); drawNotes(); });
 $('nMic').onclick=()=>startMic($('nMic'),$('nLive'),b=>{
   if(b.items.length>1){ let n=0; b.items.forEach(it=>{ if(view().some(x=>!x.done&&norm2(x.name)===norm2(it.name))) return;
       doOp({action:'add',item:{id:newId('n'),name:it.name,qty:it.qty||'',note:'',place:'',shop:'',urgent:false,photo:'',kind:'need',done:false,addedBy:me,addedAt:Date.now(),doneBy:'',doneAt:''}}); n++; });
@@ -701,7 +743,7 @@ function renderTabs(){
   document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   const o=tab==='orders';
   $('progBox').style.display=o?'':'none'; $('chips').style.display=o?'':'none';
-  $('list').style.display=o?'':'none'; $('needsView').style.display=o?'none':''; $('addBtn').style.display=o?'':'none';
+  $('list').style.display=o?'':'none'; $('needsView').style.display=o?'none':''; if(!o) $('nearBar').style.display='none'; $('addBtn').style.display=o?'':'none';
 }
 function renderNeeds(){
   const Q=norm2($('qBox').value); const l=needs().filter(x=>!Q||norm2(x.name).includes(Q)||norm2(x.note).includes(Q)).sort((a,b)=>b.addedAt-a.addedAt);
@@ -709,6 +751,7 @@ function renderNeeds(){
     return `<li class="need" data-id="${esc(x.id)}"><div class="top2"><div class="nm">${icoHtml(x)}${esc(x.name)}${x.qty?`<span class="qty">${esc(x.qty)}</span>`:''}</div><button class="nDel" aria-label="حذف">✕</button></div>
     ${x.note?`<div class="note">${esc(x.note)}</div>`:''}
     ${lb?`<div class="nlast">🕘 آخر مرة اتجاب ${ago(lb.doneAt)}${lb.shop?' من '+esc(lb.shop):''}</div>`:''}
+    ${notesLine(x.name)}
     <div class="meta">ضافها ${esc(x.addedBy||'')} • ${ago(x.addedAt)}</div>
     <div class="acts"><button class="toOrder">🛒 حوّلها لطلب</button></div></li>`;}).join('')
     :`<div class="empty"><div>📝</div><p>مفيش نواقص متسجلة<br>اكتب أي حاجة خلصت في البيت</p></div>`;
@@ -777,35 +820,153 @@ function renderMarket(){
   const all=orders(); const pend=all.filter(x=>!x.done);
   const keys=[...new Set(pend.map(shopKey))];
   if(mkShop!=='all'&&!keys.includes(mkShop)&&!all.some(x=>shopKey(x)===mkShop)) mkShop='all';
-  $('mkShops').innerHTML=['all'].concat(keys).map(k=>`<button class="chip ${mkShop===k?'on':''}" data-k="${esc(k)}">${k==='all'?'📋 الكل':esc(shopLabel(k))} <small>${k==='all'?pend.length:pend.filter(x=>shopKey(x)===k).length}</small></button>`).join('');
+  const dk=k=>{const d=shopDist(k); return d==null?'':` <span class="dist">${fmtDist(d)}</span>`;};
+  const ordered=routeOrder(keys);
+  $('mkShops').innerHTML=['all'].concat(ordered).map(k=>`<button class="chip ${mkShop===k?'on':''}" data-k="${esc(k)}">${k==='all'?'📋 الكل':esc(shopLabel(k))+dk(k)} <small>${k==='all'?pend.length:pend.filter(x=>shopKey(x)===k).length}</small></button>`).join('');
+  let tools='';
+  if(mkShop==='all'&&ordered.filter(k=>shopLoc(k)).length>=1) tools+=`<button id="mkRoute">🗺️ افتح المشوار في خرايط جوجل</button>`;
+  if(mkShop!=='all'&&mkShop[0]!=='#'&&!shopLoc(mkShop)) tools+=`<button id="mkHere">📍 احفظ مكان "${esc(mkShop)}" = مكاني دلوقتي</button>`;
+  if(mkShop!=='all'&&shopLoc(mkShop)) tools+=`<button id="mkNav">🧭 الطريق لـ ${esc(mkShop)}</button>`;
+  $('mkTools').innerHTML=tools;
   const l=all.filter(x=>mkShop==='all'||shopKey(x)===mkShop);
   const left=l.filter(x=>!x.done).length;
   $('mkProg').textContent=l.length?('باقي '+left+' من '+l.length):'';
   if(!left&&!l.length){ $('mkBody').innerHTML='<div class="mkDone">مفيش طلبات 🎉</div>'; return; }
   const groups={}; l.forEach(x=>{(groups[shopKey(x)]=groups[shopKey(x)]||[]).push(x);});
   let h=left?'':'<div class="mkDone">🎉 كله اتجاب!</div>';
-  Object.keys(groups).sort((a,b)=>((groups[a].every(x=>x.done)?1:0)-(groups[b].every(x=>x.done)?1:0))||shopLabel(a).localeCompare(shopLabel(b),'ar')).forEach(k=>{
+  const ro=routeOrder(Object.keys(groups));
+  Object.keys(groups).sort((a,b)=>((groups[a].every(x=>x.done)?1:0)-(groups[b].every(x=>x.done)?1:0))||(ro.indexOf(a)-ro.indexOf(b))).forEach(k=>{
     const g=groups[k].sort((a,b)=>(a.done-b.done)||(b.urgent-a.urgent)||(a.addedAt-b.addedAt));
-    if(mkShop==='all') h+=`<div class="mkG">${esc(shopLabel(k))}</div>`;
-    h+=g.map(x=>`<div class="mkI ${x.done?'done':''}" data-id="${esc(x.id)}"><div class="cb"></div><div class="t"><div class="n">${icoHtml(x)}${esc(x.name)}${x.urgent&&!x.done?' <span class="urg">مستعجل</span>':''}</div>${x.qty?`<div class="q">${esc(x.qty)}</div>`:''}${x.note?`<div class="d">${esc(x.note)}</div>`:''}</div>${x.photo?`<img src="${esc(imgUrl(x.photo,200))}" data-ph="${esc(x.photo)}" alt="">`:''}</div>`).join('');
+    if(mkShop==='all'){ const d=shopDist(k); h+=`<div class="mkG">${esc(shopLabel(k))}${d==null?'':' • '+fmtDist(d)}</div>`; }
+    h+=g.map(x=>`<div class="mkI ${x.done?'done':''}" data-id="${esc(x.id)}"><div class="cb"></div><div class="t"><div class="n">${icoHtml(x)}${esc(x.name)}${x.urgent&&!x.done?' <span class="urg">مستعجل</span>':''}</div>${x.qty?`<div class="q">${esc(x.qty)}</div>`:''}${x.note?`<div class="d">${esc(x.note)}</div>`:''}${notesLine(x.name)}</div>${x.photo?`<img src="${esc(imgUrl(x.photo,200))}" data-ph="${esc(x.photo)}" alt="">`:''}</div>`).join('');
   });
   $('mkBody').innerHTML=h;
 }
 $('mkShops').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;mkShop=b.dataset.k;LS.set('mkShop',mkShop);renderMarket();};
+$('mkTools').onclick=async e=>{
+  if(e.target.closest('#mkRoute')) return openRoute();
+  if(e.target.closest('#mkNav')){ const l=shopLoc(mkShop); window.open('https://www.google.com/maps/dir/?api=1&destination='+l.lat+','+l.lng,'_blank'); return; }
+  if(e.target.closest('#mkHere')){ const pos=await getPos(true); if(!pos) return; const sh=shopsView().find(s=>key(s.name)===key(mkShop));
+    doOp({action:'shopLoc',name:mkShop,place:sh?sh.place:'',lat:pos.lat.toFixed(6),lng:pos.lng.toFixed(6)}); toast('📍 اتحفظ مكان '+mkShop+' ✓'); renderMarket(); }
+};
 $('mkBody').onclick=e=>{
   const im=e.target.closest('img[data-ph]'); if(im){ $('viewerImg').src=imgUrl(im.dataset.ph,1200); $('viewer').classList.add('show'); return; }
   const r=e.target.closest('.mkI'); if(!r) return; const x=view().find(i=>i.id===r.dataset.id); if(x) toggleDone(x);
 };
+
+/* ---------- location: where am I ---------- */
+let myPos=LS.get('myPos',null); // {lat,lng,t}
+function getPos(loud){ return new Promise(res=>{
+  if(!navigator.geolocation){ if(loud) toast('الموبايل مش بيدعم تحديد المكان'); return res(null); }
+  navigator.geolocation.getCurrentPosition(p=>{ myPos={lat:p.coords.latitude,lng:p.coords.longitude,t:Date.now()}; LS.set('myPos',myPos); res(myPos); },
+    err=>{ if(loud) toast(err.code===1?'لازم تسمح بتحديد المكان من إعدادات المتصفح':'مقدرتش أحدد مكانك، جرب تاني'); res(null); },
+    {enableHighAccuracy:true,timeout:12000,maximumAge:60000}); }); }
+function haversine(a,b){ const R=6371000, r=x=>x*Math.PI/180; const dLa=r(b.lat-a.lat), dLo=r(b.lng-a.lng);
+  const h=Math.sin(dLa/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); }
+function shopLoc(k){ if(!k||k[0]==='#') return null; const s=shopsView().find(x=>key(x.name)===key(k)); if(!s||!s.lat||!s.lng||isNaN(+s.lat)) return null; return {lat:+s.lat,lng:+s.lng}; }
+const posFresh=()=>myPos&&Date.now()-myPos.t<10*60000;
+function shopDist(k){ const l=shopLoc(k); return (l&&posFresh())?haversine(myPos,l):null; }
+const fmtDist=d=>d<1000?(Math.round(d/10)*10)+' م':(d/1000).toFixed(1)+' كم';
+/* nearest-neighbour route from where I am through shops that have a location */
+function routeOrder(keys){
+  const withL=keys.filter(k=>shopLoc(k)), without=keys.filter(k=>!shopLoc(k));
+  if(!posFresh()) return withL.sort((a,b)=>shopLabel(a).localeCompare(shopLabel(b),'ar')).concat(without);
+  let cur=myPos, left=withL.slice(), out=[];
+  while(left.length){ left.sort((a,b)=>haversine(cur,shopLoc(a))-haversine(cur,shopLoc(b))); const n=left.shift(); out.push(n); cur=shopLoc(n); }
+  return out.concat(without);
+}
+async function openRoute(){
+  await getPos(true);
+  const keys=routeOrder([...new Set(orders().filter(x=>!x.done).map(shopKey))]).filter(k=>shopLoc(k));
+  if(!keys.length) return toast('حدد أماكن المحلات الأول من ⚙️ ← أماكن المحلات');
+  const pts=keys.map(k=>{const l=shopLoc(k);return l.lat+','+l.lng;});
+  const dest=pts.pop(); let u='https://www.google.com/maps/dir/?api=1&travelmode=driving&destination='+dest;
+  if(posFresh()) u+='&origin='+myPos.lat+','+myPos.lng;
+  if(pts.length) u+='&waypoints='+encodeURIComponent(pts.slice(0,9).join('|'));
+  window.open(u,'_blank');
+}
+let nearChecking=false;
+async function checkNearby(){
+  if(nearChecking||document.visibilityState!=='visible') return;
+  const pend=orders().filter(x=>!x.done); const keys=[...new Set(pend.map(shopKey))].filter(k=>shopLoc(k));
+  if(!keys.length){ $('nearBar').style.display='none'; return; }
+  nearChecking=true; const pos=await getPos(false); nearChecking=false; if(!pos) return;
+  let best=null,bd=1e12; keys.forEach(k=>{const d=haversine(pos,shopLoc(k)); if(d<bd){bd=d;best=k;}});
+  const n=pend.filter(x=>shopKey(x)===best).length;
+  const dismissed=LS.get('autoDismiss',{}); const recent=dismissed[best]&&Date.now()-dismissed[best]<2*3600000;
+  if(bd<=200&&LS.get('autoShop',true)&&!recent&&!$('mk').classList.contains('show')){
+    dismissed[best]=Date.now(); LS.set('autoDismiss',dismissed);
+    mkShop=best; LS.set('mkShop',best); $('mk').classList.add('show'); renderMarket(); keepAwake();
+    toast('📍 انت في '+best+' — دي طلباته'); return;
+  }
+  if(bd<=3000){ $('nearBar').dataset.k=best; $('nearBar').textContent='📍 انت قريب من '+best+' ('+fmtDist(bd)+') — فيه '+n+(n>2&&n<11?' طلبات':' طلب')+' منه'; $('nearBar').style.display=tab==='orders'?'':'none'; }
+  else $('nearBar').style.display='none';
+  if($('mk').classList.contains('show')) renderMarket();
+}
+$('nearBar').onclick=()=>{ const k=$('nearBar').dataset.k; mkShop=k; LS.set('mkShop',k); $('mk').classList.add('show'); renderMarket(); keepAwake(); };
+
+/* shops sheet */
+function renderShopsSheet(){
+  $('sAutoSw').classList.toggle('on',LS.get('autoShop',true));
+  const l=shopsView().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
+  $('shopsList').innerHTML=l.length?l.map(s=>{const loc=shopLoc(s.name); const d=loc&&posFresh()?' • على بعد '+fmtDist(haversine(myPos,loc)):'';
+    return `<div class="shRow" data-n="${esc(s.name)}"><div class="t">${placeOf(s.place).e} ${esc(s.name)}</div><div class="s">${loc?'✅ مكانه متحدد'+d:'⚪ مكانه مش متحدد'}</div>
+    <div class="b"><button data-a="here">📍 أنا هنا دلوقتي</button><button data-a="link">🔗 لينك من الخريطة</button>${loc?'<button data-a="open">🗺️ افتحه</button><button data-a="clear">✕ امسح المكان</button>':''}</div></div>`;}).join('')
+    :'<div class="hint">مفيش محلات محفوظة لسه. أول ما تكتب اسم محل في أي طلب هيظهر هنا.</div>';
+}
+$('sShops').onclick=()=>{ $('setOv').classList.remove('show'); renderShopsSheet(); $('shopsOv').classList.add('show'); getPos(false).then(renderShopsSheet); };
+$('sAuto').onclick=()=>{ LS.set('autoShop',!LS.get('autoShop',true)); renderShopsSheet(); };
+function parseMapLink(t){ t=decodeURIComponent(String(t||'')); let m=t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
+  return m?{lat:+m[1],lng:+m[2]}:null; }
+$('shopsList').onclick=async e=>{
+  const b=e.target.closest('button[data-a]'); if(!b) return; const name=b.closest('.shRow').dataset.n; const sh=shopsView().find(s=>key(s.name)===key(name))||{};
+  const save=(lat,lng)=>{ doOp({action:'shopLoc',name,place:sh.place||'',lat,lng}); renderShopsSheet(); };
+  if(b.dataset.a==='here'){ const p=await getPos(true); if(p){ save(p.lat.toFixed(6),p.lng.toFixed(6)); toast('📍 اتحفظ مكان '+name+' ✓'); } }
+  else if(b.dataset.a==='link'){ const t=prompt('الصق لينك المحل من خرايط جوجل، أو الإحداثيات (مثلاً 24.14,47.30):'); if(!t) return; const l=parseMapLink(t);
+    if(l){ save(l.lat.toFixed(6),l.lng.toFixed(6)); toast('📍 اتحفظ ✓'); } else toast('اللينك ده مفيهوش إحداثيات. افتح المحل في الخريطة، دوس عليه مطوّل، وانسخ الأرقام اللي بتظهر'); }
+  else if(b.dataset.a==='open'){ const l=shopLoc(name); window.open('https://www.google.com/maps/search/?api=1&query='+l.lat+','+l.lng,'_blank'); }
+  else if(b.dataset.a==='clear'){ save('',''); toast('اتمسح المكان'); }
+};
+
+/* ---------- brand notes (👍 / 👎) ---------- */
+function applyNote(list,op){
+  if(op.action==='noteAdd') return list.some(n=>n.id===op.note.id)?list:list.concat([op.note]);
+  if(op.action==='noteRemove') return list.filter(n=>n.id!==op.id);
+  return list;
+}
+function notesView(){ let l=bnotes.slice(); queue.forEach(op=>l=applyNote(l,op)); return l; }
+function notesFor(name){ const q=norm2(name); if(q.length<2) return [];
+  return notesView().filter(n=>{const k=norm2(n.item); return k===q||(k.length>=3&&q.length>=3&&(k.includes(q)||q.includes(k)));})
+    .sort((a,b)=>(a.verdict==='good'?0:1)-(b.verdict==='good'?0:1)); }
+function noteTxt(n){ return (n.verdict==='good'?'<span class="good">👍 ':'<span class="bad">👎 ')+esc(n.brand||'')+'</span>'+(n.text?' — '+esc(n.text):''); }
+function notesLine(name){ const l=notesFor(name); return l.length?'<div class="bn">'+l.map(noteTxt).join(' &nbsp;•&nbsp; ')+'</div>':''; }
+let noteVd='good';
+function drawNotes(){
+  const l=notesFor($('fName').value);
+  $('fNotes').innerHTML=l.map(n=>`<div class="nItem"><span class="bn">${noteTxt(n)}</span><button class="x" data-id="${esc(n.id)}" aria-label="امسح">✕</button></div>`).join('');
+  $('fNoteBtn').style.display=norm2($('fName').value).length>=2?'':'none';
+}
+$('fName').addEventListener('input',drawNotes);
+$('fNoteBtn').onclick=()=>{ const o=$('fNoteAdd'); o.style.display=o.style.display==='none'?'':'none'; noteVd='good'; drawVd(); $('fNoteBrand').value=''; $('fNoteText').value=''; if(o.style.display==='') $('fNoteBrand').focus(); };
+function drawVd(){ document.querySelectorAll('#fNoteVd button').forEach(b=>b.classList.toggle('on',b.dataset.v===noteVd)); }
+$('fNoteVd').onclick=e=>{const b=e.target.closest('button');if(!b)return;noteVd=b.dataset.v;drawVd();};
+$('fNoteSave').onclick=()=>{
+  const item=$('fName').value.trim(), brand=$('fNoteBrand').value.trim();
+  if(!item){toast('اكتب اسم الصنف الأول');return;} if(!brand){$('fNoteBrand').focus();toast('اكتب اسم الماركة');return;}
+  doOp({action:'noteAdd',note:{id:newId('b'),item,brand,verdict:noteVd,text:$('fNoteText').value.trim(),by:me,at:Date.now()}});
+  $('fNoteAdd').style.display='none'; drawNotes(); toast((noteVd==='good'?'👍 ':'👎 ')+'اتحفظت الملاحظة ✓');
+};
+$('fNotes').onclick=e=>{ const b=e.target.closest('.x'); if(!b) return; const n=notesView().find(x=>x.id===b.dataset.id); doOp({action:'noteRemove',id:b.dataset.id}); drawNotes(); if(n) showUndo('اتمسحت الملاحظة',{action:'noteAdd',note:n}); };
 
 let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800);}
 
 /* ---------- start ---------- */
 render(); setStatus(API?'sync':'');
 if(!me) openSettings(true);
-refresh(); checkVersion();
+refresh(); checkVersion(); setTimeout(checkNearby,1500);
 setInterval(()=>{ if(document.visibilityState==='visible') refresh(); },10000);
 setInterval(render,60000);
-document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ refresh(); checkVersion(); } });
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'){ refresh(); checkVersion(); setTimeout(checkNearby,800); } });
 window.addEventListener('online',()=>flush());
 if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>

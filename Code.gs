@@ -1,9 +1,11 @@
-// طلبات البيت - Google Apps Script backend (v5)
+// طلبات البيت - Google Apps Script backend (v9)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
 const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop','photo','kind'];
 const SHOPS = 'Shops';
-const SCOLS = ['name','place','usedAt'];
+const SCOLS = ['name','place','usedAt','lat','lng'];
+const NOTES = 'Notes';
+const NCOLS = ['id','item','brand','verdict','text','by','at'];
 const HIST = 'History';
 const HCOLS = ['id','name','qty','place','shop','note','addedBy','addedAt','doneBy','doneAt','photo'];
 const HIST_MAX = 1500;
@@ -72,17 +74,21 @@ function doPost(e) {
       file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
       return out_({ ok: true, id: file.getId() });
     }
-    const s = getSheet_(SHEET, COLS), sh = getSheet_(SHOPS, SCOLS);
+    const s = getSheet_(SHEET, COLS), sh = getSheet_(SHOPS, SCOLS), ns = getSheet_(NOTES, NCOLS);
     let rows = rows_(s, COLS.length);
     let shops = rows_(sh, SCOLS.length);
+    let notes = rows_(ns, NCOLS.length);
+    let notesChanged = false;
+    const res_ = extra => Object.assign({ ok: true, items: toObjs_(rows, COLS), shops: toObjs_(shops, SCOLS), notes: toObjs_(notes, NCOLS) }, extra || {});
     const idx = id => rows.findIndex(r => String(r[0]) === String(id));
     let changed = true, shopsChanged = false;
 
     const touchShop = (name, place) => {
       name = String(name || '').trim();
       if (!name) return;
+      const old = shops.find(r => key_(r[0]) === key_(name));
       shops = shops.filter(r => key_(r[0]) !== key_(name));
-      shops.push([name, String(place || ''), String(Date.now())]);
+      shops.push([name, String(place || (old ? old[1] : '')), String(Date.now()), old ? String(old[3]) : '', old ? String(old[4]) : '']);
       shopsChanged = true;
     };
 
@@ -110,7 +116,24 @@ function doPost(e) {
       const hs = getSheet_(HIST, HCOLS);
       let h = rows_(hs, HCOLS.length);
       if (h.length > HIST_MAX) h = h.slice(-HIST_MAX);
-      return out_({ ok: true, items: toObjs_(rows, COLS), shops: toObjs_(shops, SCOLS), history: toObjs_(h, HCOLS) });
+      return out_(res_({ history: toObjs_(h, HCOLS) }));
+    } else if (op.action === 'shopLoc') {
+      changed = false;
+      const name = String(op.name || '').trim();
+      if (name) {
+        const old = shops.find(r => key_(r[0]) === key_(name));
+        shops = shops.filter(r => key_(r[0]) !== key_(name));
+        shops.push([name, old ? String(old[1]) : String(op.place || ''), old ? String(old[2]) : String(Date.now()), String(op.lat || ''), String(op.lng || '')]);
+        shopsChanged = true;
+      }
+    } else if (op.action === 'noteAdd') {
+      changed = false;
+      const n = op.note || {};
+      if (!notes.some(r => String(r[0]) === String(n.id))) { notes.push(NCOLS.map(c => n[c] === undefined ? '' : String(n[c]))); notesChanged = true; }
+    } else if (op.action === 'noteRemove') {
+      changed = false;
+      notes = notes.filter(r => String(r[0]) !== String(op.id));
+      notesChanged = true;
     } else if (op.action === 'removeShop') {
       changed = false;
       shops = shops.filter(r => key_(r[0]) !== key_(op.name));
@@ -121,7 +144,8 @@ function doPost(e) {
 
     if (changed) writeAll_(s, rows, COLS.length);
     if (shopsChanged) writeAll_(sh, shops, SCOLS.length);
-    return out_({ ok: true, items: toObjs_(rows, COLS), shops: toObjs_(shops, SCOLS) });
+    if (notesChanged) writeAll_(ns, notes, NCOLS.length);
+    return out_(res_());
   } catch (err) {
     return out_({ ok: false, error: String(err) });
   } finally {
