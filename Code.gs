@@ -1,4 +1,4 @@
-// طلبات البيت - Google Apps Script backend (v12)
+// طلبات البيت - Google Apps Script backend (v13)
 // الكود ده بيتحط في Google Sheet (Extensions > Apps Script) وبيتنشر Web app
 const SHEET = 'Items';
 const COLS = ['id','name','qty','place','note','urgent','done','addedBy','addedAt','doneBy','doneAt','shop','photo','kind'];
@@ -158,14 +158,16 @@ function doPost(e) {
 function resolveLink_(url) {
   let u = String(url || '').trim();
   const ok = x => /^https?:\/\/([a-z0-9-]+\.)*(goo\.gl|google\.[a-z.]+|g\.co)(\/|$)/i.test(x);
+  const hasCoords = x => /@-?\d+\.\d+,-?\d+\.\d+|!3d-?\d+\.\d+!4d|[?&](q|query|ll|destination)=-?\d+\.\d+,|\/(search|place|dir)\/-?\d+\.\d+,/.test(decodeURIComponent(x));
   if (!ok(u)) return u;
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < 6 && !hasCoords(u); i++) {
     const r = UrlFetchApp.fetch(u, { followRedirects: false, muteHttpExceptions: true });
     const h = r.getHeaders(); const loc = h['Location'] || h['location'];
     if (loc) { u = /^https?:/.test(loc) ? loc : u.replace(/^(https?:\/\/[^\/]+).*/, '$1') + loc; if (!ok(u)) break; continue; }
+    // last resort: a maps link written inside the page (never the default map centre)
     const body = r.getContentText().slice(0, 300000);
-    const m = body.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/) || body.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || body.match(/center=(-?\d+\.\d+)%2C(-?\d+\.\d+)/);
-    if (m && !/@-?\d+\.\d+,-?\d+\.\d+/.test(u) && !/!3d/.test(u)) u += ' @' + m[1] + ',' + m[2];
+    const m = body.match(/google\.[a-z.]+\/maps\/[^"'\s]*?!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/) || body.match(/google\.[a-z.]+\/maps\/[^"'\s]*?@(-?\d+\.\d+),(-?\d+\.\d+)/);
+    if (m && !(Math.abs(+m[1] - 37.0625) < 0.01 && Math.abs(+m[2] + 95.677) < 0.01)) u += ' @' + m[1] + ',' + m[2];
     break;
   }
   return u;
