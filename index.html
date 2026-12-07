@@ -298,6 +298,8 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
   <button class="btn sec" id="sShops" style="width:100%;margin-bottom:12px">📍 أماكن المحلات</button>
   <label class="l">رقم واتساب اللي يوصله تنبيه "الطلبات جاهزة"</label>
   <input class="f" id="sPhone" placeholder="مثلاً: 05xxxxxxxx" inputmode="tel" dir="ltr" autocomplete="off">
+  <label class="l">ابعت التنبيه من</label>
+  <select class="f" id="sWaApp"><option value="">اسألني أول مرة</option><option value="main">الواتساب الأساسي</option><option value="dual">الواتساب التاني (المكرر)</option></select>
   <label class="l">لهجة الكتابة بالصوت</label>
   <select class="f" id="sMicLang"><option value="ar-EG">مصري</option><option value="ar-SA">سعودي</option><option value="ar-AE">خليجي</option><option value="ar">فصحى</option></select>
   <button class="btn" id="sSave" style="width:100%">حفظ</button>
@@ -321,7 +323,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
   <div class="grab"></div>
   <h2 id="askT"></h2>
   <div class="hint" id="askPre" style="display:none;white-space:pre-wrap;background:var(--card);border-radius:12px;padding:10px 12px;max-height:38vh;overflow:auto;color:var(--tx)"></div>
-  <div class="hint" id="askH"></div>
+  <div class="hint" id="askH" style="white-space:pre-line"></div>
   <div class="askRow" id="askRow"><input class="f" id="askI" autocomplete="off" dir="auto"><button class="paste" id="askPaste">📋 الصق</button></div>
   <div class="btns"><button class="btn sec" id="askNo">إلغاء</button><button class="btn" id="askYes">تمام</button></div>
 </div></div>
@@ -337,7 +339,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 </div>
 
 <script>
-const APP_VERSION = 'v15';
+const APP_VERSION = 'v16';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -569,13 +571,13 @@ function removeWithUndo(id){ const x=view().find(i=>i.id===id); if(!x) return; d
 function openSettings(first){
   $('welcome').style.display=first?'':'none';
   $('advanced').style.display=(first&&API)?'none':'';
-  $('sName').value=me; $('sApi').value=API; drawTheme(); $('sPhone').value=LS.get('notifyPhone',''); $('sMicLang').value=LS.get('micLang','ar-EG'); drawVer();
+  $('sName').value=me; $('sApi').value=API; drawTheme(); $('sPhone').value=LS.get('notifyPhone',''); $('sWaApp').value=LS.get('waApp',''); $('sMicLang').value=LS.get('micLang','ar-EG'); drawVer();
   $('sStatus').textContent=API?'المزامنة شغالة: أي حاجة تتضاف هتظهر عند الطرف التاني.':'من غير لينك المزامنة القايمة هتتحفظ على الموبايل ده بس.';
   $('setOv').classList.add('show');
 }
 $('sSave').onclick=()=>{
   const n=$('sName').value.trim(); if(!n){$('sName').focus();toast('اكتب اسمك');return;}
-  me=n; LS.set('me',me); LS.set('micLang',$('sMicLang').value); LS.set('notifyPhone',$('sPhone').value.trim());
+  me=n; LS.set('me',me); LS.set('micLang',$('sMicLang').value); LS.set('notifyPhone',$('sPhone').value.trim()); LS.set('waApp',$('sWaApp').value);
   const a=$('sApi').value.trim();
   if(a!==API){API=a;LS.set('api',API);server=[];queue=[];LS.set('items',[]);LS.set('queue',[]);}
   $('setOv').classList.remove('show'); setStatus(''); render(); refresh(true);
@@ -1102,11 +1104,17 @@ async function notifyReady(){
   m+='\n📲 افتح القايمة: '+location.origin+location.pathname;
   const n=waNumber(phone), txt=encodeURIComponent(m);
   const android=/android/i.test(navigator.userAgent);
-  const r=await ask({title:'📣 ابعت التنبيه',pre:m,hint:android?'لو عندك واتساب مكرر: دوس "افتح واتساب" والموبايل هيسألك تبعت من أنهي واحد. ولو مسألش، دوس "انسخ الرسالة" وافتح الواتس اللي عايزاه والصقها.':'دوس "افتح واتساب"، أو انسخ الرسالة والصقها بنفسك.',yes:'📲 افتح واتساب',no:'📋 انسخ الرسالة'});
-  if(r===null){ if(askLastNo){ try{ await navigator.clipboard.writeText(m); toast('✓ الرسالة اتنسخت، افتح الواتساب والصقها'); }catch(e){ toast('مقدرتش أنسخ، جرب تاني'); } } return; }
-  // whatsapp:// lets Android show its chooser when the app is installed twice (dual apps)
-  if(android) location.href='whatsapp://send?'+(n?'phone='+n+'&':'')+'text='+txt;
-  else window.open('https://wa.me/'+(n||'')+'?text='+txt,'_blank');
+  let app=LS.get('waApp','');
+  if(!app&&android){
+    const r=await ask({title:'📲 تبعتي من أنهي واتساب؟',hint:'هنسأل مرة واحدة بس وبعدين هيفضل ثابت (تقدري تغيريه من ⚙️).\n• الأساسي: بيفتح محادثة '+(phone||'الرقم')+' على طول.\n• التاني المكرر: هتظهر قايمة المشاركة، اختاري منها الواتساب اللي عليه علامة المكرر، وبعد أول مرة محادثته هتظهر فوق على طول.',yes:'الواتساب الأساسي',no:'الواتساب التاني'});
+    if(r===null&&!askLastNo) return;
+    app=r===null?'dual':'main'; LS.set('waApp',app);
+  }
+  if(app==='dual'&&navigator.share){
+    try{ await navigator.share({text:m}); }catch(e){ if(e&&e.name!=='AbortError'){ try{await navigator.clipboard.writeText(m);toast('✓ الرسالة اتنسخت، افتحي الواتساب التاني والصقيها');}catch(_){} } }
+    return;
+  }
+  window.open('https://wa.me/'+(n||'')+'?text='+txt,'_blank');
 }
 
 let tt; function toast(m){const t=$('toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),1800);}
