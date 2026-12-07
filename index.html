@@ -194,6 +194,13 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 .vd{display:flex;gap:6px;margin-bottom:8px}.vd button{flex:1;padding:8px;border-radius:10px;background:var(--soft);font-weight:700}
 .vd button.on.g{background:var(--g2);color:var(--gtx);outline:2px solid var(--g)}.vd button.on.r{background:var(--redbg);color:var(--red);outline:2px solid var(--red)}
 #sAutoSw.on{background:var(--g)}
+.shAdd{background:var(--card);border:1.5px dashed var(--g);border-radius:16px;padding:12px;margin-bottom:14px}
+.shAdd h3{margin:0 0 8px;font-size:16px}
+.shAdd .places{margin-bottom:10px}
+.shAdd .b{display:flex;gap:6px;flex-wrap:wrap}
+.shAdd .b button{flex:1;min-width:30%;padding:9px 8px;border-radius:10px;background:var(--g);color:#fff;font-weight:700;font-size:13px}
+.shAdd .b button.sec{background:var(--g2);color:var(--gtx)}
+.shRow .b button.del{background:var(--redbg);color:var(--red)}
 .linkBtn{font-size:13px;font-weight:700;color:var(--gtx);padding:4px 0;margin-bottom:8px}
 @keyframes up{from{transform:translateY(60px);opacity:.4}to{transform:none;opacity:1}}
 @keyframes fade{from{opacity:0}to{opacity:1}}
@@ -294,6 +301,12 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
   <h2>📍 أماكن المحلات</h2>
   <div class="hint">حدد مكان كل محل مرة واحدة: وانت جوه المحل دوس "أنا هنا دلوقتي"، أو الصق لينك المحل من خرايط جوجل. بعدها لما تفتح الأداة وانت في المحل هتفتحلك طلباته على طول.</div>
   <div class="tog" id="sAuto">افتح طلبات المحل لوحدها لما أكون جواه <span class="sw" id="sAutoSw"></span></div>
+  <div class="shAdd">
+    <h3>➕ ضيف محل جديد</h3>
+    <input class="f" id="shNew" placeholder="اسم المحل (مثلاً: الدانوب، بقالة الحي)" autocomplete="off">
+    <div class="places" id="shNewPl"></div>
+    <div class="b"><button id="shNewHere">📍 ضيفه بمكاني دلوقتي</button><button id="shNewLink">🔗 ضيفه بلينك</button><button class="sec" id="shNewOnly">من غير مكان</button></div>
+  </div>
   <div id="shopsList"></div>
 </div></div>
 <div class="viewer" id="viewer"><img id="viewerImg" alt=""></div>
@@ -308,7 +321,7 @@ input::-webkit-calendar-picker-indicator{display:none!important;opacity:0}
 </div>
 
 <script>
-const APP_VERSION = 'v9';
+const APP_VERSION = 'v10';
 const DEFAULT_API = 'https://script.google.com/macros/s/AKfycbwNq99VigZgj14eMTH13K0C5MLkWkkBxWBj_HW8GmaO1exz82D51cmEtZuIdc0osLQQ/exec'; // يتحط هنا لينك الـ Apps Script بعد النشر
 const PLACES=[
  {id:'super',n:'سوبر ماركت',e:'🛒'},{id:'veg',n:'خضار وفاكهة',e:'🥬'},{id:'grocery',n:'بقالة',e:'🏪'},
@@ -911,10 +924,10 @@ function renderShopsSheet(){
   const l=shopsView().slice().sort((a,b)=>String(a.name).localeCompare(String(b.name),'ar'));
   $('shopsList').innerHTML=l.length?l.map(s=>{const loc=shopLoc(s.name); const d=loc&&posFresh()?' • على بعد '+fmtDist(haversine(myPos,loc)):'';
     return `<div class="shRow" data-n="${esc(s.name)}"><div class="t">${placeOf(s.place).e} ${esc(s.name)}</div><div class="s">${loc?'✅ مكانه متحدد'+d:'⚪ مكانه مش متحدد'}</div>
-    <div class="b"><button data-a="here">📍 أنا هنا دلوقتي</button><button data-a="link">🔗 لينك من الخريطة</button>${loc?'<button data-a="open">🗺️ افتحه</button><button data-a="clear">✕ امسح المكان</button>':''}</div></div>`;}).join('')
-    :'<div class="hint">مفيش محلات محفوظة لسه. أول ما تكتب اسم محل في أي طلب هيظهر هنا.</div>';
+    <div class="b"><button data-a="here">📍 أنا هنا دلوقتي</button><button data-a="link">🔗 لينك من الخريطة</button>${loc?'<button data-a="open">🗺️ افتحه</button><button data-a="clear">✕ امسح المكان</button>':''}<button class="del" data-a="del">🗑️ امسح المحل</button></div></div>`;}).join('')
+    :'<div class="hint">مفيش محلات محفوظة لسه. ضيف محل من فوق، أو اكتب اسمه في أي طلب.</div>';
 }
-$('sShops').onclick=()=>{ $('setOv').classList.remove('show'); renderShopsSheet(); $('shopsOv').classList.add('show'); getPos(false).then(renderShopsSheet); };
+$('sShops').onclick=()=>{ $('setOv').classList.remove('show'); drawNewPl(); renderShopsSheet(); $('shopsOv').classList.add('show'); getPos(false).then(renderShopsSheet); };
 $('sAuto').onclick=()=>{ LS.set('autoShop',!LS.get('autoShop',true)); renderShopsSheet(); };
 function parseMapLink(t){ t=decodeURIComponent(String(t||'')); let m=t.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||t.match(/[?&](?:q|query|ll|destination)=(-?\d+\.\d+),\s*(-?\d+\.\d+)/)||t.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||t.match(/^\s*(-?\d+\.\d+)\s*,\s*(-?\d+\.\d+)\s*$/);
   return m?{lat:+m[1],lng:+m[2]}:null; }
@@ -926,7 +939,26 @@ $('shopsList').onclick=async e=>{
     if(l){ save(l.lat.toFixed(6),l.lng.toFixed(6)); toast('📍 اتحفظ ✓'); } else toast('اللينك ده مفيهوش إحداثيات. افتح المحل في الخريطة، دوس عليه مطوّل، وانسخ الأرقام اللي بتظهر'); }
   else if(b.dataset.a==='open'){ const l=shopLoc(name); window.open('https://www.google.com/maps/search/?api=1&query='+l.lat+','+l.lng,'_blank'); }
   else if(b.dataset.a==='clear'){ save('',''); toast('اتمسح المكان'); }
+  else if(b.dataset.a==='del'){ const old={...sh}; doOp({action:'removeShop',name}); renderShopsSheet();
+    showUndo('🗑️ اتمسح: '+name,{action:'shopLoc',name,place:old.place||'',lat:old.lat||'',lng:old.lng||''}); }
 };
+/* add a new shop from the shops sheet */
+let shNewPlace='super';
+function drawNewPl(){ $('shNewPl').innerHTML=PLACES.map(p=>`<button class="pl ${shNewPlace===p.id?'on':''}" data-p="${p.id}">${p.e} ${p.n}</button>`).join(''); }
+$('shNewPl').onclick=e=>{const b=e.target.closest('.pl');if(!b)return;shNewPlace=b.dataset.p;drawNewPl();};
+async function addShop(mode){
+  const name=$('shNew').value.trim(); if(!name){$('shNew').focus();toast('اكتب اسم المحل الأول');return;}
+  if(shopsView().some(s=>key(s.name)===key(name))){toast('"'+name+'" موجود بالفعل في القايمة تحت');return;}
+  let lat='',lng='';
+  if(mode==='here'){ const p=await getPos(true); if(!p) return; lat=p.lat.toFixed(6); lng=p.lng.toFixed(6); }
+  if(mode==='link'){ const t=prompt('الصق لينك المحل من خرايط جوجل، أو الإحداثيات (مثلاً 24.14,47.30):'); if(!t) return; const l=parseMapLink(t);
+    if(!l){ toast('اللينك ده مفيهوش إحداثيات. افتح المحل في الخريطة، دوس عليه مطوّل، وانسخ الأرقام اللي بتظهر'); return; } lat=l.lat.toFixed(6); lng=l.lng.toFixed(6); }
+  doOp({action:'shopLoc',name,place:shNewPlace,lat,lng});
+  $('shNew').value=''; renderShopsSheet(); toast('✓ اتضاف '+name+(lat?' بمكانه':''));
+}
+$('shNewHere').onclick=()=>addShop('here');
+$('shNewLink').onclick=()=>addShop('link');
+$('shNewOnly').onclick=()=>addShop('');
 
 /* ---------- brand notes (👍 / 👎) ---------- */
 function applyNote(list,op){
